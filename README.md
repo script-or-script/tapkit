@@ -177,7 +177,6 @@ app/
   AndroidManifest.xml          affinity placeholder __AFFINITY__
   res/mipmap-*/ic_launcher.png icon, five densities
   res/xml/a11y_config.xml      accessibility service configuration
-  res/anim/hold.xml            6 s hold for the tap-trap transition
   src/dev/tapkit/
     ManagerActivity.java       package list and target choice
     OverlayActivity.java       overlay with FLAG_NOT_TOUCHABLE
