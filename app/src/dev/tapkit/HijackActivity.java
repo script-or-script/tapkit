@@ -48,16 +48,16 @@ public class HijackActivity extends Activity {
         TextView t = new TextView(this);
         t.setTextSize(14);
         t.setTextColor(Color.WHITE);
-        t.setText("Hijack de tarefa\n\n"
-                + "taskAffinity embutida no build:\n" + af
+        t.setText("Task hijack\n\n"
+                + "taskAffinity baked into the build:\n" + af
                 + "\n\n"
-                + "Se a afinidade acima e' a do alvo, esta janela entra na pilha "
-                + "de tarefas dele. Confira em:\n\n"
+                + "If the affinity above belongs to the target, this window enters "
+                + "its task stack. Check with:\n\n"
                 + "  adb shell dumpsys activity activities | grep -A2 " + af);
         raiz.addView(t);
 
         Button bt = new Button(this);
-        bt.setText("Abrir o alvo por cima da tarefa");
+        bt.setText("Open the target on top of the task");
         bt.setOnClickListener(v -> {
             Intent i = getPackageManager().getLaunchIntentForPackage(af);
             if (i != null) {
