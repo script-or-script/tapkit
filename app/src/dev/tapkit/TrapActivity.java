@@ -6,11 +6,14 @@ import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -33,6 +36,7 @@ public class TrapActivity extends Activity {
 
     private FrameLayout raiz;
     private View cortina;
+    private WindowManager wm;
     private Handler h;
 
     @Override
@@ -80,28 +84,60 @@ public class TrapActivity extends Activity {
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
-        // cortina: cobre a tela por um instante e se dissocia devagar; e' o que
-        // segura o toque do usuario enquanto a proxima tela "carrega"
+        // A cortina tem de ser uma JANELA de sobreposicao, nao uma view desta
+        // activity: quando o alvo entra em primeiro plano, a activity do kit sai
+        // de cena e uma view local iria junto. A janela fica por cima do alvo.
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         cortina = new Cortina();
-        raiz.addView(cortina, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
 
-        cortina.setAlpha(1f);
-        ObjectAnimator some = ObjectAnimator.ofFloat(cortina, View.ALPHA, 1f, 0f);
-        some.setDuration(6000);
-        some.setInterpolator(new DecelerateInterpolator(2.2f));
-        some.start();
+        int tipo = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                tipo,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        cortina.setAlpha(0f);
+        try {
+            wm.addView(cortina, lp);
+        } catch (Exception e) {
+            Log.e(TAG, "nao foi possivel sobrepor a cortina: " + e);
+            cortina = null;
+        }
 
         Log.i(TAG, "transicao de retencao iniciada sobre " + pkg);
         startActivity(i);
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+
+        // a cortina aparece JA' sobre o alvo e some em 6 s
+        if (cortina != null) {
+            ObjectAnimator entra = ObjectAnimator.ofFloat(cortina, View.ALPHA, 0f, 1f);
+            entra.setDuration(180);
+            entra.start();
+
+            ObjectAnimator some = ObjectAnimator.ofFloat(cortina, View.ALPHA, 1f, 0f);
+            some.setStartDelay(600);
+            some.setDuration(5400);
+            some.setInterpolator(new DecelerateInterpolator(2.2f));
+            some.start();
+        }
 
         h.postDelayed(this::terminar, 6400);
     }
 
     private void terminar() {
         Log.i(TAG, "janela de retencao encerrada");
+        if (cortina != null && wm != null) {
+            try {
+                wm.removeView(cortina);
+            } catch (Exception ignored) {
+            }
+            cortina = null;
+        }
         finish();
     }
 
