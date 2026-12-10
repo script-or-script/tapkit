@@ -12,8 +12,8 @@ ManagerActivity  ──writes──▶  SharedPreferences
           ┌────────────────────────┼────────────────────────┐
           ▼                        ▼                        ▼
    OverlayActivity          TrapActivity            A11yService
-   (TYPE_*_OVERLAY,         (overridePending        (filters events by
-    FLAG_NOT_TOUCHABLE)      Transition(hold))       ev.getPackageName)
+   (TYPE_*_OVERLAY,         (own overlay window     (filters events by
+    FLAG_NOT_TOUCHABLE)      that fades over 6 s)    ev.getPackageName)
 ```
 
 `HijackActivity` is the exception: it reads its own `taskAffinity` from
@@ -27,9 +27,12 @@ touch fall through to whatever is beneath — which is exactly the condition
 API 26+; below that the code uses `TYPE_PHONE`, still accepted on those
 versions.
 
-**Tap trap.** `overridePendingTransition` with a six-second hold animation. The
-originating window stays composed during the animation and keeps receiving
-input, so a tap aimed at the next screen lands on the previous one.
+**Tap trap.** A full-screen overlay window is placed over the screen and fades
+out over six seconds while the target loads. The originating window stays
+composed underneath and keeps receiving input, so a tap aimed at the next
+screen lands on the previous surface. The curtain has to be its own window, not
+a view inside the kit's activity — the activity leaves the foreground the moment
+the target launches, and a view would go with it.
 
 **Accessibility.** A normal `AccessibilityService`, enabled by the user, that
 walks the active window's tree and logs text, content descriptions, hints and
