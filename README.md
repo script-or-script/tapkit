@@ -20,12 +20,15 @@ what an app does — or fails to do — when another app draws over it, listens
 to it, or sits in its task stack.
 
 <div align="center">
-<img src="assets/screens/01-overlay.png" width="46%" alt="Overlay drawn over the target app">
-<img src="assets/screens/02-tap-passthrough.png" width="46%" alt="The same tap reaching the app underneath">
+<img src="assets/screens/01-overlay.png" width="46%" alt="Confirmation card drawn over the target app">
+<img src="assets/screens/02-taptrap.png" width="46%" alt="Screen hold during the transition">
+<img src="assets/screens/03-hijack.png" width="46%" alt="Activity inside the target task stack">
+<img src="assets/screens/04-a11y.png" width="46%" alt="What an accessibility service reads from the target">
 </div>
 
-*Both figures use [OVAA](https://github.com/oversecured/ovaa), Oversecured's
-open-source vulnerable app, as the target. No client or personal data.*
+*Figures captured against [OVAA](https://github.com/oversecured/ovaa) and
+[AndroGoat](https://github.com/satishpatnayak/AndroGoat), both open-source
+training apps. No client or personal data.*
 
 > **Authorised testing only.** Use it on devices you control and on apps you
 > have written permission to test. Every vector here is an attack that a real
