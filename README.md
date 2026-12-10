@@ -73,9 +73,9 @@ Stated up front, because a testing tool that hides its limits wastes your time:
 - **The kit does not bypass root or RASP detection.** It is a UI-surface tool;
   it does not hide itself, and an app that enumerates installed packages or
   refuses to run on a rooted device may notice it.
-- **Only the overlay vector is exercised end-to-end in the published build's
-  development.** Treat the others as implemented and documented, not as
-  guarantees.
+- **Not every vector has been validated end-to-end.** Treat tap trap, task
+  hijack and accessibility as implemented and documented, not as guarantees —
+  verify each on your own device and target before reporting a result from it.
 
 ## Why this shape, and not the obvious one
 
