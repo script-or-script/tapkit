@@ -2,6 +2,7 @@ package dev.tapkit;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -60,7 +61,9 @@ public class A11yService extends AccessibilityService {
             nos++;
             CharSequence txt = n.getText();
             CharSequence desc = n.getContentDescription();
-            CharSequence hint = n.getHintText();
+            // getHintText() existe a partir da API 26
+            CharSequence hint = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? n.getHintText() : null;
             if (txt != null && txt.length() > 0) {
                 comTexto++;
                 sb.append("  texto: ").append(txt).append('\n');

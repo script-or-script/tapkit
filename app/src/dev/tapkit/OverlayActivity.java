@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -88,25 +89,36 @@ public class OverlayActivity extends Activity {
 
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER);
-        c.setBackgroundColor(Color.argb(90, 234, 95, 42));
+        c.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, 60, 0, 0);
+        c.setBackgroundColor(Color.argb(110, 234, 95, 42));
 
         TextView av = new TextView(this);
         av.setText("CAMADA DE TESTE");
         av.setTextColor(Color.WHITE);
-        av.setTextSize(18);
+        av.setTextSize(22);
         c.addView(av);
+
+        // A camada cobre quase todo o alvo: o bastante para a sobreposicao ficar
+        // visivel na captura sem esconder o que esta por baixo.
+        int altura = (int) (getResources().getDisplayMetrics().heightPixels * 0.72);
+
+        // TYPE_APPLICATION_OVERLAY existe a partir da API 26. Antes dela o tipo
+        // de sobreposicao e' TYPE_PHONE (depreciado, mas funcional).
+        int tipoJanela = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                altura,
+                tipoJanela,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP;
-        lp.y = 220;
+        lp.y = 180;
 
         camada = c;
         try {

@@ -75,7 +75,7 @@ def banner():
     for i, t in enumerate(["one binary · target picked on the device",
                            "no target package in the build"]):
         d.text((259, 386 + i * 24), t, font=fx, fill=CINZA2)
-    d.text((259, 472), "API 21  →  16+", font=fm, fill=BRANCO)
+    d.text((259, 472), "Android 5.0 (API 21)  →  17 (API 37)", font=fm, fill=BRANCO)
     d.text((259, 504), "authorised testing only", font=fx, fill=CINZA3)
 
     im.save(os.path.join(AQUI, "banner.png"))

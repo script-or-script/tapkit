@@ -19,6 +19,14 @@ Built for security assessments of mobile applications: when you need to prove
 what an app does — or fails to do — when another app draws over it, listens
 to it, or sits in its task stack.
 
+<div align="center">
+<img src="assets/screens/01-overlay.png" width="46%" alt="Overlay drawn over the target app">
+<img src="assets/screens/02-tap-passthrough.png" width="46%" alt="The same tap reaching the app underneath">
+</div>
+
+*Both figures use [OVAA](https://github.com/oversecured/ovaa), Oversecured's
+open-source vulnerable app, as the target. No client or personal data.*
+
 > **Authorised testing only.** Use it on devices you control and on apps you
 > have written permission to test. Every vector here is an attack that a real
 > adversary uses; running them against an app you do not own may be a crime.
@@ -39,7 +47,7 @@ separate build (`-Target <package>`).
 
 ## Android versions
 
-**`minSdkVersion 21` — runs from Android 5.0 to Android 16+.** The
+**`minSdkVersion 21`, `targetSdkVersion 34` — runs from Android 5.0 (API 21) to Android 17 (API 37).** The
 compatibility work is in the code, not just the manifest:
 
 | API level | Handling |
@@ -48,7 +56,6 @@ compatibility work is in the code, not just the manifest:
 | `AccessibilityNodeInfo.getHintText()` (26+) | guarded — returns `null` below 26 |
 | `QUERY_ALL_PACKAGES` (30+) | below 30 the package list is complete without it |
 
-`targetSdkVersion 34`.
 
 ## Known limitations
 
