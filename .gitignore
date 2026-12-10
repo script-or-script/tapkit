@@ -7,3 +7,5 @@ out/
 .gradle/
 local.properties
 arquivos-locais/
+_shots/
+_local/

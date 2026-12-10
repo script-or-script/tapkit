@@ -61,8 +61,8 @@ public class ManagerActivity extends Activity {
         raiz.addView(titulo);
 
         TextView sub = new TextView(this);
-        sub.setText("Escolha o aplicativo alvo. A escolha vale para os testes de "
-                + "sobreposicao, acessibilidade e retencao de tela.");
+        sub.setText("Pick the target app. The choice applies to the overlay, "
+                + "accessibility and screen-hold tests.");
         sub.setTextColor(Color.parseColor("#9AA7B8"));
         sub.setTextSize(12);
         sub.setPadding(0, dp(4), 0, dp(12));
@@ -89,10 +89,10 @@ public class ManagerActivity extends Activity {
         raiz.addView(sc, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        raiz.addView(botao("Sobreposicao (tapjacking)", () -> abrir(OverlayActivity.class)));
-        raiz.addView(botao("Retencao de tela (TapTrap)", () -> abrir(TrapActivity.class)));
-        raiz.addView(botao("Instrucoes de acessibilidade", this::mostrarA11y));
-        raiz.addView(botao("Comando de StrandHogg para este alvo", this::mostrarStrand));
+        raiz.addView(botao("Overlay (tapjacking)", () -> abrir(OverlayActivity.class)));
+        raiz.addView(botao("Screen hold (TapTrap)", () -> abrir(TrapActivity.class)));
+        raiz.addView(botao("Accessibility instructions", this::mostrarA11y));
+        raiz.addView(botao("StrandHogg command for this target", this::mostrarStrand));
 
         setContentView(raiz);
 
@@ -126,7 +126,7 @@ public class ManagerActivity extends Activity {
     private void abrir(Class<?> c) {
         String pkg = prefs().getString(K_ALVO_PKG, "");
         if (pkg == null || pkg.isEmpty()) {
-            aviso("Escolha um alvo primeiro.");
+            aviso("Pick a target first.");
             return;
         }
         startActivity(new Intent(this, c));
@@ -136,9 +136,9 @@ public class ManagerActivity extends Activity {
         String pkg = prefs().getString(K_ALVO_PKG, "");
         String lbl = prefs().getString(K_ALVO_LABEL, "");
         if (pkg == null || pkg.isEmpty()) {
-            selecionado.setText("Alvo: (nenhum)");
+            selecionado.setText("Target: (none)");
         } else {
-            selecionado.setText("Alvo: " + lbl + "\n" + pkg);
+            selecionado.setText("Target: " + lbl + "\n" + pkg);
         }
     }
 
@@ -200,26 +200,26 @@ public class ManagerActivity extends Activity {
     private void mostrarA11y() {
         String pkg = prefs().getString(K_ALVO_PKG, "");
         StringBuilder sb = new StringBuilder();
-        sb.append("O servico de acessibilidade le a arvore da tela do alvo.\n\n");
-        sb.append("1. Ajustes > Acessibilidade > TAP KIT > ativar.\n");
-        sb.append("2. Abra o aplicativo alvo.\n");
+        sb.append("The accessibility service reads the target screen tree.\n\n");
+        sb.append("1. Settings > Accessibility > TAP KIT > enable.\n");
+        sb.append("2. Open the target app.\n");
         sb.append("3. O que for lido aparece no registro:\n\n");
         sb.append("   adb logcat -s POC-A11Y\n\n");
-        sb.append("Alvo configurado: ").append(pkg);
+        sb.append("Configured target: ").append(pkg);
         aviso(sb.toString());
     }
 
     private void mostrarStrand() {
         String pkg = prefs().getString(K_ALVO_PKG, "");
         if (pkg == null || pkg.isEmpty()) {
-            aviso("Escolha um alvo primeiro.");
+            aviso("Pick a target first.");
             return;
         }
         String cmd = "./build.ps1 -Target " + pkg + " -Variant hijack\n"
                 + "adb install -r -d out\\pockit-hijack.apk\n"
                 + "adb shell am start -n dev.tapkit/.HijackActivity";
         aviso("A afinidade de tarefa e' atributo de manifesto: nao muda no app "
-                + "instalado. Compile o APK com o alvo escolhido:\n\n" + cmd);
+                + "installed app. Build the APK for the chosen target:\n\n" + cmd);
     }
 
     private void aviso(String s) {
