@@ -1,0 +1,94 @@
+# Build
+
+No Gradle. `javac` + `d8` + `aapt2` + `zipalign` + `apksigner`, all from the
+Android SDK.
+
+## Requirements
+
+- JDK 17 or newer
+- Android SDK with `build-tools` and one platform (`android-34` or newer)
+- `adb` with an authorised device, for install
+
+`build.ps1` looks for the SDK at `$env:ANDROID_SDK_ROOT`, falling back to
+`%LOCALAPPDATA%\Android\Sdk`.
+
+## The two outputs
+
+```powershell
+./build.ps1
+# out/tapkit.apk  — manager. Overlay, tap trap and accessibility all resolve
+#                   the target at runtime, so this one APK covers them.
+```
+
+```powershell
+./build.ps1 -Target com.example.app
+# out/tapkit-hijack.apk — the same app with that package's taskAffinity baked
+#                         into the manifest.
+```
+
+Without `-Target` the affinity falls back to `dev.tapkit`, i.e. the kit's own
+package. That is deliberate: a "hijack" build pointing at itself would produce
+a byte-identical APK and demonstrate nothing, so do not ship one.
+
+## Signing
+
+**The signing key lives outside the repository.** Keep it out of any folder that
+might get zipped or shared, and back it up separately from the code.
+
+```
+TAPKIT_KEYSTORE   path to the .jks
+TAPKIT_KS_PASS    keystore password
+TAPKIT_KEY_PASS   key password
+```
+
+```powershell
+$env:TAPKIT_KEYSTORE = "C:\keys\tapkit-release.jks"
+$env:TAPKIT_KS_PASS  = "..."
+$env:TAPKIT_KEY_PASS = "..."
+./build.ps1
+```
+
+With no key present the build still succeeds and produces an **unsigned** APK,
+with a warning. That is so a clean clone builds; it is not distributable.
+
+`*.jks`, `*.keystore` and `*.p12` are in `.gitignore`.
+
+## Environment traps
+
+Each of these cost a build cycle and is not obvious from the error message.
+
+**`%` in the working path breaks `d8.bat` and `apksigner.bat`.**
+They are `.bat` files, and `cmd.exe` expands `%VAR%` before the JVM sees the
+argument. A folder named `26-0001%20Project` reaches `d8` as
+`26-00010Project`, and it fails with `NoSuchFileException` on a file that
+plainly exists. `build.ps1` therefore does all its work in a temp directory
+with no `%` in the path and copies the APK back.
+
+**`aapt2` rejects a manifest with a BOM.** Writing the manifest with
+PowerShell's default `Set-Content -Encoding utf8` inserts a BOM before `<?xml`,
+and `aapt2` reports `not well-formed (invalid token)` on a line that looks
+fine. The script writes with `UTF8Encoding($false)`.
+
+**`--` inside an XML comment is invalid XML.** A comment containing
+`(--target)` fails to parse. Reword it.
+
+**`-bootclasspath` is not allowed with `--release`.** Use
+`javac --release 17 -classpath <android.jar>`; `-source 17 -target 17` with
+`-bootclasspath` is refused outright.
+
+**`R.java` only exists after `aapt2 link`.** `aapt2 link --java` generates it,
+and it has to be passed to `javac` along with the sources, or any reference to
+`R.anim`, `R.xml` or `R.mipmap` fails to compile.
+
+**`d8` needs an existing output directory.** `--output` pointing at a path that
+does not exist fails with a confusing "Invalid output" message.
+
+## Verifying a build
+
+```bash
+aapt2 dump badging out/tapkit.apk | grep -E "^package:|minSdk|application-label"
+apksigner verify --print-certs out/tapkit.apk
+```
+
+Expect `package: name='dev.tapkit'`, `minSdkVersion:'21'` and the release
+certificate.

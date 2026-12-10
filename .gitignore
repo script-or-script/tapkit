@@ -1,0 +1,9 @@
+out/
+*.jks
+*.keystore
+*.p12
+.idea/
+*.iml
+.gradle/
+local.properties
+arquivos-locais/
