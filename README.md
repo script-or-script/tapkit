@@ -29,10 +29,16 @@ with one install, and the target can be changed on the device — no rebuild.
 <img src="assets/screens/03-hijack.png" width="92%" alt="Task affinity proof in a real terminal">
 </div>
 
-*The overlay, screen-hold and accessibility figures use
-[OVAA](https://github.com/oversecured/ovaa) and
-[InsecureBankv2](https://github.com/dineshshetty/Android-InsecureBankv2), both
-open-source training apps. The task-hijack figure is a real `adb` session.*
+**Every figure is a live capture on Android 17 (API 37)**, taken on a real
+device against open-source training apps: [OVAA](https://github.com/oversecured/ovaa),
+[InsecureShop](https://github.com/hax0rgb/InsecureShop) and
+[InsecureBankv2](https://github.com/dineshshetty/Android-InsecureBankv2). Nothing
+is mocked up: the credentials in Figure 4 were typed on the device and read back
+by the service. The task-hijack figure is a real terminal session.
+
+The Android release matters for what each vector can prove, and the overhead
+table below says exactly where the platform helps the target and where it does
+not.
 
 > **Authorised testing only.** Use it on devices you control and on apps you
 > have written permission to test. Every vector here is an attack that a real
@@ -48,13 +54,27 @@ the phone. The fourth is the odd one out and I explain why below the table.
 | **Overlay / tapjacking** | Does the app use `HIDE_OVERLAY_WINDOWS`, or filter obscured touches? If neither, a tap the user aimed at one screen lands on the app underneath. | on the phone |
 | **Tap trap** | Does the app act on a tap that arrives during a transition, while the previous screen is still on top and swallowing input? | on the phone |
 | **Accessibility** | Does the app mark credential fields with `android:accessibilityDataSensitive` and keep them out of the tree? If not, any enabled accessibility service can read them. | on the phone |
-| **Task hijack** | Is the app protected against an activity with the same affinity sliding into its task stack (StrandHogg)? | compiled in |
+| **Task hijack** | Can an activity with the target's affinity claim that affinity and appear under the target's identity in Recents? (StrandHogg) | compiled in |
 
 **Why task hijack needs its own build.** `taskAffinity` is a manifest attribute,
 so Android reads it when the APK is installed and never again. There is no API to
-change it at runtime. The first three vectors therefore work on any target you
-pick; the fourth has to be compiled for the target you are testing —
+change it at runtime. The first three vectors work on any target you pick; the
+fourth has to be compiled for the target you are testing —
 `./build.ps1 -Target <package>` — and installed before it proves anything.
+
+**What Android 17 actually allows for task hijack.** This is the vector where the
+platform changed the most, and it is worth being precise. Android prefixes an
+affinity with the owner's UID, so the kit's task reads
+`taskAffinity=10385:<target>` while the target's own task reads
+`taskAffinity=10361:<target>`. They share a name, not a UID. On Android 17,
+launching the activity normally puts it in **its own** task that merely carries
+the target's affinity — it does not merge into the task the target already has.
+The classic Android 5–9 StrandHogg, where the malicious screen appears inside the
+target's existing stack, no longer reproduces by ordinary launch. What still
+holds, and what the figure shows, is that the kit can present itself under the
+target's affinity in the task list — enough to mislead a user reading Recents,
+not enough to be the full classic attack. Treat a full StrandHogg finding as
+something to confirm per platform version, not something this tool guarantees.
 
 ## Android versions
 
@@ -67,6 +87,26 @@ compatibility work is in the code, not just the manifest:
 | `AccessibilityNodeInfo.getHintText()` (26+) | guarded — returns `null` below 26 |
 | `QUERY_ALL_PACKAGES` (30+) | below 30 the package list is complete without it |
 
+
+## What each vector actually proves on Android 17
+
+Measured on API 37, not assumed. The point of this table is that an Android
+release can help the target as much as it helps the tool, so a result is only a
+finding when the row says so.
+
+| Vector | Result on Android 17 | What it means for a finding |
+|---|---|---|
+| Overlay / tapjacking | Works. The layer draws over the target and the tap reaches the app underneath. | A finding when the target neither hides overlays nor filters obscured touches. |
+| Tap trap | Works. The target loads behind a six-second curtain that keeps absorbing input. | A finding when a sensitive action fires during the transition. |
+| Accessibility | Works. The service reads everything on screen, including the email field in clear text. | The platform masks `isPassword` fields by default. If the app itself offers "show password", the mask drops and the password is readable — that is the app's defect, not the platform's. |
+| Task hijack | Partial. The kit's task carries the target's affinity but does **not** merge into the target's existing task, because affinity is namespaced by UID. | Enough to mislead a user reading Recents. Not the full Android 5–9 StrandHogg. Confirm per platform before reporting. |
+
+Two consequences worth stating plainly. First, none of the four is a "falso
+negativo" of the tool: each row records what was measured, and a target that
+defends itself produces a negative result that the tool reports as such. Second,
+the accessibility result depends on the app under test, not on Android: the same
+service on two different training apps read the password on one and only the
+masked dots on the other.
 
 ## Known limitations
 

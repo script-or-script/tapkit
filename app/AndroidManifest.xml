@@ -41,6 +41,7 @@
             android:name=".HijackActivity"
             android:exported="true"
             android:taskAffinity="__AFFINITY__"
+            android:allowTaskReparenting="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
