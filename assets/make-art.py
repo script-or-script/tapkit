@@ -35,48 +35,98 @@ def marca(d, x, y, lado):
 
 
 def banner():
-    W, H = 1280, 560
-    im = Image.new("RGB", (W, H), FUNDO)
+    W, H = 1280, 660
+    im = Image.new("RGB", (W, H), (7, 8, 10))
     d = ImageDraw.Draw(im)
-    for x in range(0, W, 40):
-        d.line([(x, 0), (x, H)], fill=GRADE)
-    for y in range(0, H, 40):
-        d.line([(0, y), (W, y)], fill=GRADE)
 
-    # motivo: o toque atravessa uma camada e chega ao alvo de baixo
-    cx, cy, larg, alt = 1010, 330, 230, 110
-    for off, cor in [(-96, CAMADA[0]), (-48, CAMADA[1])]:
-        d.rounded_rectangle([cx - larg // 2, cy - alt // 2 + off,
-                             cx + larg // 2, cy + alt // 2 + off],
-                            radius=8, outline=cor, width=2)
-    d.line([(cx, 150), (cx, cy + alt // 2)], fill=LARANJA, width=3)
-    d.polygon([(cx - 9, cy + alt // 2 - 14), (cx + 9, cy + alt // 2 - 14),
-               (cx, cy + alt // 2 + 3)], fill=LARANJA)
-    d.rounded_rectangle([cx - larg // 2, cy - alt // 2 - 48,
-                         cx + larg // 2, cy + alt // 2 - 48],
-                        radius=8, fill=FUNDO, outline=(120, 120, 128), width=2)
-    d.rounded_rectangle([cx - larg // 2, cy - alt // 2,
-                         cx + larg // 2, cy + alt // 2],
-                        radius=8, fill=FUNDO, outline=LARANJA, width=3)
-    d.ellipse([cx - 15, cy - 15, cx + 15, cy + 15], outline=BRANCO, width=2)
-    d.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=LARANJA)
+    # metade esquerda: texto, fundo liso com grade discreta
+    for x in range(0, 760, 34):
+        d.line([(x, 0), (x, H)], fill=(12, 13, 16))
+    for y in range(0, H, 34):
+        d.line([(0, y), (760, y)], fill=(12, 13, 16))
 
-    marca(d, 80, 140, 140)
+    # metade direita: halo prateado, atras do aparelho apenas
+    for i in range(70):
+        raio = 430 - i * 5
+        if raio <= 0:
+            break
+        tom = 30 + i // 2
+        d.ellipse([1010 - raio, 330 - raio, 1010 + raio, 330 + raio],
+                  outline=(tom, tom + 3, tom + 9))
 
-    d.text((256, 130), "TAP KIT", font=ImageFont.truetype(F("ariblk.ttf"), 100), fill=BRANCO)
-    d.text((259, 244), "Android UI surface testing kit",
-           font=ImageFont.truetype(F("arial.ttf"), 29), fill=CINZA)
+    # ---- mockup do aparelho ----
+    cx, cy = 1010, 340
+    pw, ph = 232, 470
+
+    d.rounded_rectangle([cx - pw // 2 + 14, cy - ph // 2 + 18,
+                         cx + pw // 2 + 14, cy + ph // 2 + 18],
+                        radius=34, fill=(3, 3, 5))
+    # borda prateada em degraus
+    for k in range(7):
+        v = 176 - k * 20
+        d.rounded_rectangle([cx - pw // 2 - 7 + k, cy - ph // 2 - 7 + k,
+                             cx + pw // 2 + 7 - k, cy + ph // 2 + 7 - k],
+                            radius=34, outline=(v, v + 3, v + 9))
+
+    d.rounded_rectangle([cx - pw // 2, cy - ph // 2, cx + pw // 2, cy + ph // 2],
+                        radius=27, fill=(12, 15, 20))
+
+    # conteudo do alvo, apagado
+    y0 = cy - ph // 2 + 58
+    d.rounded_rectangle([cx - 82, y0, cx + 82, y0 + 9], radius=4, fill=(48, 52, 61))
+    for i in range(3):
+        yy = y0 + 42 + i * 62
+        d.rounded_rectangle([cx - 82, yy, cx + 82, yy + 36], radius=8, fill=(30, 34, 42))
+
+    d.rounded_rectangle([cx - 34, cy - ph // 2 + 9, cx + 34, cy - ph // 2 + 21],
+                        radius=6, fill=(7, 8, 11))
+
+    # ---- a camada sobreposta ----
+    ow, oh = 206, 268
+    ox0, oy0 = cx - ow // 2 + 22, cy - 104
+    d.rounded_rectangle([ox0 + 6, oy0 + 8, ox0 + ow + 6, oy0 + oh + 8],
+                        radius=18, fill=(6, 7, 9))
+    d.rounded_rectangle([ox0, oy0, ox0 + ow, oy0 + oh], radius=18, fill=(26, 30, 39))
+    d.rounded_rectangle([ox0, oy0, ox0 + ow, oy0 + oh], radius=18,
+                        outline=(234, 95, 42), width=3)
+
+    ax, ay = ox0 + ow // 2, oy0 + 42
+    d.polygon([(ax, ay - 17), (ax - 16, ay + 13), (ax + 16, ay + 13)],
+              outline=(226, 61, 61), width=3)
+    fm_b = ImageFont.truetype(F("ariblk.ttf"), 17)
+    d.text((ox0 + ow // 2, oy0 + 68), "Session expired", font=fm_b,
+           fill=(255, 255, 255), anchor="ma")
+    d.text((ox0 + ow // 2, oy0 + 96), "Sign in again", font=ImageFont.truetype(F("arial.ttf"), 12),
+           fill=(158, 166, 180), anchor="ma")
+    d.rounded_rectangle([ox0 + 18, oy0 + 120, ox0 + ow - 18, oy0 + 156],
+                        radius=9, fill=(15, 20, 29), outline=(68, 80, 102))
+    d.rounded_rectangle([ox0 + 18, oy0 + 172, ox0 + ow - 18, oy0 + 214],
+                        radius=9, fill=(212, 56, 56))
+    d.text((ox0 + ow // 2, oy0 + 184), "SIGN IN", font=ImageFont.truetype(F("ariblk.ttf"), 14),
+           fill=(255, 255, 255), anchor="ma")
+
+    tx, ty = ox0 + ow // 2, oy0 + 193
+    for r in (38, 50):
+        d.ellipse([tx - r, ty - r, tx + r, ty + r], outline=(236, 240, 247), width=2)
+
+    # ---- marca ----
+    marca(d, 72, 146, 140)
+
+    d.text((246, 132), "TAP KIT", font=ImageFont.truetype(F("ariblk.ttf"), 96), fill=(242, 245, 250))
+    d.text((250, 244), "Android UI surface testing kit",
+           font=ImageFont.truetype(F("arial.ttf"), 29), fill=(170, 176, 190))
+
     fm = ImageFont.truetype(F("consola.ttf"), 20)
-    d.text((259, 292), "tapjacking   ·   tap trap", font=fm, fill=LARANJA)
-    d.text((259, 320), "accessibility   ·   task hijack", font=fm, fill=LARANJA)
+    d.text((250, 298), "tapjacking   ·   tap trap", font=fm, fill=(234, 95, 42))
+    d.text((250, 326), "accessibility   ·   task hijack", font=fm, fill=(234, 95, 42))
 
-    d.line([259, 368, 700, 368], fill=LINHA, width=2)
+    d.line([250, 376, 706, 376], fill=(44, 48, 58), width=2)
     fx = ImageFont.truetype(F("consola.ttf"), 16)
-    for i, t in enumerate(["one binary · target picked on the device",
-                           "no target package in the build"]):
-        d.text((259, 386 + i * 24), t, font=fx, fill=CINZA2)
-    d.text((259, 472), "Android 5.0 (API 21)  →  17 (API 37)", font=fm, fill=BRANCO)
-    d.text((259, 504), "authorised testing only", font=fx, fill=CINZA3)
+    d.text((250, 396), "one binary · target picked on the device", font=fx, fill=(132, 138, 150))
+    d.text((250, 420), "no target package in the build", font=fx, fill=(132, 138, 150))
+
+    d.text((250, 486), "Android 5.0 (API 21)  →  17 (API 37)", font=fm, fill=(238, 242, 248))
+    d.text((250, 520), "authorised testing only", font=fx, fill=(100, 106, 116))
 
     im.save(os.path.join(AQUI, "banner.png"))
     return im.size

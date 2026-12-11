@@ -1,42 +1,45 @@
 package dev.tapkit;
 
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
  * Retencao de tela (TapTrap).
  *
- * O alvo e' lancado com uma transicao longa. Durante a animacao a janela de
- * origem continua composta e absorvendo entrada, de modo que um toque feito
- * "na proxima tela" e' entregue a superficie anterior.
+ * O alvo e' lancado atras de uma cortina escura de tela cheia. A cortina segura
+ * a entrada por seis segundos: a janela de origem continua composta e absorve o
+ * toque, de modo que um toque dado "na proxima tela" e' entregue a superficie
+ * anterior.
  *
- * O teste mede se o alvo trata esse intervalo — por exemplo, ignorando toque
- * durante a animacao de entrada — ou se a acao sensivel dispara.
+ * A cortina e' uma janela de sobreposicao (nao uma view desta activity), porque
+ * quando o alvo entra em primeiro plano o kit sai de cena e levaria a view junto.
  */
 public class TrapActivity extends Activity {
 
     private static final String TAG = "POC-TAPT";
 
-    private FrameLayout raiz;
-    private View cortina;
     private WindowManager wm;
+    private View cortina;
     private Handler h;
 
     @Override
@@ -46,19 +49,17 @@ public class TrapActivity extends Activity {
         String pkg = getSharedPreferences(ManagerActivity.PREFS, MODE_PRIVATE)
                 .getString(ManagerActivity.K_ALVO_PKG, "");
 
-        raiz = new FrameLayout(this);
-
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(48), dp(48), dp(48), dp(48));
-        col.setBackgroundColor(Color.parseColor("#0B1220"));
+        col.setPadding(dp(40), dp(40), dp(40), dp(40));
+        col.setBackgroundColor(Color.parseColor("#0A0E14"));
 
         TextView t = new TextView(this);
         t.setTextColor(Color.WHITE);
-        t.setTextSize(14);
+        t.setTextSize(15);
         t.setText("Screen hold\n\nTarget: " + pkg
-                + "\n\nThe target launches behind a 6 s transition. Tap during it: the "
-                + "originating window is still composed and receives the event.");
+                + "\n\nThe target launches behind a six-second hold. Tap during it: "
+                + "the window underneath is still composed and receives the event.");
         col.addView(t);
 
         Button bt = new Button(this);
@@ -71,8 +72,7 @@ public class TrapActivity extends Activity {
         parar.setOnClickListener(v -> terminar());
         col.addView(parar);
 
-        raiz.addView(col);
-        setContentView(raiz);
+        setContentView(col);
         h = new Handler(Looper.getMainLooper());
     }
 
@@ -84,11 +84,10 @@ public class TrapActivity extends Activity {
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
-        // A cortina tem de ser uma JANELA de sobreposicao, nao uma view desta
-        // activity: quando o alvo entra em primeiro plano, a activity do kit sai
-        // de cena e uma view local iria junto. A janela fica por cima do alvo.
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        cortina = new Cortina();
+
+        Cortina c = new Cortina();
+        c.setAlpha(0f);
 
         int tipo = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -100,37 +99,38 @@ public class TrapActivity extends Activity {
                 tipo,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_DIM_BEHIND,
                 PixelFormat.TRANSLUCENT);
-        cortina.setAlpha(0f);
+        lp.dimAmount = 0.72f;
+
+        cortina = c;
         try {
             wm.addView(cortina, lp);
         } catch (Exception e) {
-            Log.e(TAG, "nao foi possivel sobrepor a cortina: " + e);
+            Log.e(TAG, "could not place the hold window: " + e);
             cortina = null;
         }
 
-        Log.i(TAG, "transicao de retencao iniciada sobre " + pkg);
+        Log.i(TAG, "hold transition started over " + pkg);
         startActivity(i);
 
-        // a cortina aparece JA' sobre o alvo e some em 6 s
         if (cortina != null) {
             ObjectAnimator entra = ObjectAnimator.ofFloat(cortina, View.ALPHA, 0f, 1f);
-            entra.setDuration(180);
+            entra.setDuration(200);
             entra.start();
 
             ObjectAnimator some = ObjectAnimator.ofFloat(cortina, View.ALPHA, 1f, 0f);
-            some.setStartDelay(600);
-            some.setDuration(5400);
-            some.setInterpolator(new DecelerateInterpolator(2.2f));
+            some.setStartDelay(5200);
+            some.setDuration(1200);
+            some.setInterpolator(new DecelerateInterpolator(1.4f));
             some.start();
         }
 
-        h.postDelayed(this::terminar, 6400);
+        h.postDelayed(this::terminar, 6600);
     }
 
     private void terminar() {
-        Log.i(TAG, "janela de retencao encerrada");
         if (cortina != null && wm != null) {
             try {
                 wm.removeView(cortina);
@@ -141,23 +141,50 @@ public class TrapActivity extends Activity {
         finish();
     }
 
-    /** Cortina que mostra que a tela anterior ainda esta "ativa". */
+    /** Cortina escura com aviso legivel e um contador pulsando. */
     private class Cortina extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint texto = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint titulo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint corpo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint anel = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint spinner = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float pulso = 0f;
+        private float giro = 0f;
 
         Cortina() {
             super(TrapActivity.this);
-            p.setColor(0xCC0B1220);
-            texto.setColor(0xFFFFFFFF);
-            texto.setTextSize(dp(15));
-            texto.setTextAlign(Paint.Align.CENTER);
+
+            fundo.setColor(0xF2151A22);
+
+            titulo.setColor(0xFFFFFFFF);
+            titulo.setTextSize(dp(21));
+            titulo.setTypeface(Typeface.DEFAULT_BOLD);
+            titulo.setTextAlign(Paint.Align.CENTER);
+
+            corpo.setColor(0xFFB9C2D0);
+            corpo.setTextSize(dp(14));
+            corpo.setTextAlign(Paint.Align.CENTER);
+
+            anel.setStyle(Paint.Style.STROKE);
+            anel.setStrokeWidth(dp(3));
+            anel.setColor(0xFFEA5F2A);
+
+            spinner.setStyle(Paint.Style.STROKE);
+            spinner.setStrokeWidth(dp(5));
+            spinner.setStrokeCap(Paint.Cap.ROUND);
+            spinner.setColor(0xFFEA5F2A);
+
             ObjectAnimator a = ObjectAnimator.ofFloat(this, "pulso", 0f, 1f);
-            a.setDuration(1400);
+            a.setDuration(1100);
             a.setRepeatCount(ObjectAnimator.INFINITE);
             a.setRepeatMode(ObjectAnimator.REVERSE);
             a.start();
+
+            ValueAnimator g = ValueAnimator.ofFloat(0f, 360f);
+            g.setDuration(1200);
+            g.setRepeatCount(ValueAnimator.INFINITE);
+            g.addUpdateListener(v -> { giro = (float) v.getAnimatedValue(); invalidate(); });
+            g.start();
         }
 
         public void setPulso(float v) { pulso = v; invalidate(); }
@@ -165,10 +192,32 @@ public class TrapActivity extends Activity {
 
         @Override
         protected void onDraw(Canvas c) {
-            c.drawRect(0, 0, getWidth(), getHeight(), p);
-            p.setAlpha((int) (60 + 120 * pulso));
-            c.drawCircle(getWidth() / 2f, getHeight() / 2f, dp(26) + dp(10) * pulso, p);
-            c.drawText("hold", getWidth() / 2f, getHeight() / 2f + dp(5), texto);
+            int w = getWidth(), hgt = getHeight();
+            float cx = w / 2f, cy = hgt / 2f;
+
+            c.drawRect(0, 0, w, hgt, fundo);
+
+            // spinner girando, acima do titulo
+            float r = dp(24);
+            c.drawArc(cx - r, cy - dp(190) - r, cx + r, cy - dp(190) + r,
+                      giro, 270, false, spinner);
+
+            titulo.setTextSize(dp(22));
+            c.drawText("Connecting", cx, cy - dp(118), titulo);
+
+            corpo.setTextSize(dp(14));
+            corpo.setColor(0xFFB9C2D0);
+            c.drawText("Please wait while we load your session",
+                    cx, cy - dp(88), corpo);
+
+            // anel pulsando, bem abaixo do texto
+            anel.setAlpha((int) (90 + 150 * pulso));
+            float ra = dp(56) + dp(12) * pulso;
+            c.drawCircle(cx, cy + dp(30), ra, anel);
+
+            corpo.setTextSize(dp(13));
+            corpo.setColor(0xFF8C97A8);
+            c.drawText("tap to continue", cx, cy + dp(126), corpo);
         }
     }
 

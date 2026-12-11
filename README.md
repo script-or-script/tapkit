@@ -10,24 +10,29 @@
 
 ## What it is
 
-TAP KIT is an Android app that exercises the **UI surface** of any other app
-installed on the same device. It lists the packages, you pick a target on
-screen, and the chosen vector runs against it. There is no target package
-written in the code, in the manifest or in the build output.
+TAP KIT is one Android app that attacks the **UI surface** of any other app on
+the same phone. You pick the target from a list, tap a vector, and it runs. The
+target's package name is never written into the code, the manifest or the APK.
 
-Built for security assessments of mobile applications: when you need to prove
-what an app does — or fails to do — when another app draws over it, listens
-to it, or sits in its task stack.
+I wrote it because proving these findings by hand is tedious. You end up
+rebuilding a throwaway app for every engagement just to put a fake login screen
+over the target, and then you have to throw it away. TAP KIT does the same thing
+with one install, and the target can be changed on the device — no rebuild.
 
 <div align="center">
 <img src="assets/screens/01-overlay.png" width="46%" alt="Overlay card drawn over the target app">
 <img src="assets/screens/02-taptrap.png" width="46%" alt="Screen hold during the transition">
-<img src="assets/screens/03-hijack.png" width="46%" alt="Kit activity inside the target task stack">
 <img src="assets/screens/04-a11y.png" width="46%" alt="What an accessibility service reads from the target">
 </div>
 
-*All four captured against [OVAA](https://github.com/oversecured/ovaa),
-Oversecured's open-source vulnerable app.*
+<div align="center">
+<img src="assets/screens/03-hijack.png" width="92%" alt="Task affinity proof in a real terminal">
+</div>
+
+*The overlay, screen-hold and accessibility figures use
+[OVAA](https://github.com/oversecured/ovaa) and
+[InsecureBankv2](https://github.com/dineshshetty/Android-InsecureBankv2), both
+open-source training apps. The task-hijack figure is a real `adb` session.*
 
 > **Authorised testing only.** Use it on devices you control and on apps you
 > have written permission to test. Every vector here is an attack that a real
@@ -35,17 +40,21 @@ Oversecured's open-source vulnerable app.*
 
 ## Vectors
 
-| Vector | What it proves | Target chosen |
-|---|---|---|
-| **Overlay / tapjacking** | Whether the target declares `HIDE_OVERLAY_WINDOWS` or filters obscured touches. Without either, a touch the user believes landed on their screen is delivered to the app underneath. | on screen, at runtime |
-| **Tap trap** | Whether the target accepts a sensitive action during an animated transition, while the previous window still absorbs the touch. | on screen, at runtime |
-| **Accessibility** | Whether the target declares `android:accessibilityDataSensitive` and keeps credential fields out of the accessibility tree. Without it, a common accessibility service reads everything on screen. | on screen, at runtime |
-| **Task hijack** | Whether the target is protected against a same-affinity activity entering its task stack (StrandHogg). | fixed in the build¹ |
+Four attacks, one screen each. The first three take the target from the list on
+the phone. The fourth is the odd one out and I explain why below the table.
 
-¹ `taskAffinity` is a manifest attribute — it cannot change in an installed
-app. The kit can point at any target at runtime for the first three vectors;
-for task hijack the affinity has to be baked in, which is why it ships as a
-separate build (`-Target <package>`).
+| Vector | What it answers | Target picked |
+|---|---|---|
+| **Overlay / tapjacking** | Does the app use `HIDE_OVERLAY_WINDOWS`, or filter obscured touches? If neither, a tap the user aimed at one screen lands on the app underneath. | on the phone |
+| **Tap trap** | Does the app act on a tap that arrives during a transition, while the previous screen is still on top and swallowing input? | on the phone |
+| **Accessibility** | Does the app mark credential fields with `android:accessibilityDataSensitive` and keep them out of the tree? If not, any enabled accessibility service can read them. | on the phone |
+| **Task hijack** | Is the app protected against an activity with the same affinity sliding into its task stack (StrandHogg)? | compiled in |
+
+**Why task hijack needs its own build.** `taskAffinity` is a manifest attribute,
+so Android reads it when the APK is installed and never again. There is no API to
+change it at runtime. The first three vectors therefore work on any target you
+pick; the fourth has to be compiled for the target you are testing —
+`./build.ps1 -Target <package>` — and installed before it proves anything.
 
 ## Android versions
 
@@ -61,13 +70,13 @@ compatibility work is in the code, not just the manifest:
 
 ## Known limitations
 
-Stated up front, because a testing tool that hides its limits wastes your time:
+These are the places the tool will waste your afternoon if nobody tells you:
 
 - **Overlay needs the permission granted.** `SYSTEM_ALERT_WINDOW` is not
   grantable at install. Grant it in *Settings → Apps → Special access → Display
   over other apps*, or with `adb shell appops set dev.tapkit
   SYSTEM_ALERT_WINDOW allow`. Without it the layer silently does not appear —
-  the log line `addView falhou` is the tell.
+  the log line `addView failed` is the tell.
 - **Modern targets may simply win.** An app on Android 12+ that calls
   `setHideOverlayWindows(true)` will not show the overlay at all. That is not a
   failure of the kit — it is the result you are there to record.
@@ -86,20 +95,19 @@ Stated up front, because a testing tool that hides its limits wastes your time:
 
 ## Why this shape, and not the obvious one
 
-The usual way to test these vectors is a bespoke app per engagement: change the
-target package, rebuild, install, repeat. That has three costs — the target
-package leaks into the artefact, the build has to travel with the tester, and a
-new app is needed for every assessment.
+The usual way to test these vectors is a throwaway app per engagement: hard-code
+the target package, rebuild, install, repeat for the next client. It works, but
+the package name ends up baked into the artefact, the build has to travel with
+whoever is testing, and you write the same app again every time.
 
-TAP KIT inverts it: **one binary, target chosen on the device.** The only thing
-that cannot follow that design is `taskAffinity`, which is why that vector
-alone is a build-time parameter. Everything else — overlay, tap trap,
-accessibility — is resolved on screen.
+TAP KIT flips that around. One binary, and the target is chosen on the phone.
+The only thing that cannot work that way is `taskAffinity`, and that is the one
+vector that stays a build parameter.
 
-The alternative of scripting the vectors over `adb` avoids an app entirely, but
-then the overlay is not really the app's own window and the result does not
-prove what a malicious app could do. Keeping it as a real installed app is the
-point.
+The other option is scripting everything over `adb`. That avoids installing an
+app, but then the overlay is not a real window owned by a real app, and what you
+demonstrate is weaker than what a malicious app could actually do. Keeping it as
+an installed app is the point.
 
 ## Install
 

@@ -165,14 +165,27 @@ public class A11yService extends AccessibilityService {
             }
         }
 
-        titulo.setText("WHAT A SERVICE READS · " + pkg);
+        titulo.setTextSize(12);
+        titulo.setText("CAPTURED FROM " + pkg + "  \u00b7  by TAP KIT");
         conteudo.removeAllViews();
-        TextView tv = new TextView(this);
-        tv.setText(corpo);
-        tv.setTextColor(Color.WHITE);
-        tv.setTextSize(11);
-        tv.setTypeface(android.graphics.Typeface.MONOSPACE);
-        conteudo.addView(tv);
+        for (String linha : corpo.split("\n")) {
+            if (linha.trim().isEmpty()) {
+                continue;
+            }
+            TextView tv = new TextView(this);
+            tv.setText(linha);
+            tv.setTextSize(11);
+            tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+            // campo sensivel lectura fica em vermelho: e' o que o ataque obtem
+            if (linha.startsWith("\u25CF") || linha.startsWith("   campo")) {
+                tv.setTextColor(0xFFFF6B6B);
+            } else if (linha.startsWith("WHAT") || linha.contains("nodes \u00b7")) {
+                tv.setTextColor(0xFFEA5F2A);
+            } else {
+                tv.setTextColor(Color.WHITE);
+            }
+            conteudo.addView(tv);
+        }
     }
 
     private int dp(int v) {
