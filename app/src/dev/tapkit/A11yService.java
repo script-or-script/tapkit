@@ -181,7 +181,7 @@ public class A11yService extends AccessibilityService {
             if (largura == 0) {
                 largura = getResources().getDisplayMetrics().widthPixels;
             }
-            int altura = dp(30) + texto.length * dp(20) + dp(24);
+            int altura = dp(34) + texto.length * dp(21) + dp(34);
             altura = Math.min(altura, (int) (getResources().getDisplayMetrics().heightPixels * 0.5));
             setMeasuredDimension(largura, altura);
         }
