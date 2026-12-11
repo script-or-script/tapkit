@@ -25,19 +25,21 @@ with one install, and the target can be changed on the device — no rebuild.
 </div>
 
 <div align="center">
-<img src="assets/screens/03-hijack.png" width="92%" alt="Figure 3 — task affinity in a real terminal session">
+<img src="assets/screens/03-hijack.png" width="92%" alt="Figure 3 — task hijack on Android 8.0: one TaskRecord with the kit's activity stacked in the target's task">
 </div>
 
 <div align="center">
 <img src="assets/screens/04-a11y.png" width="46%" alt="Figure 4 — what an accessibility service reads from the login form">
 </div>
 
-**Every figure is a live capture on Android 17 (API 37)**, taken on a real
-device against open-source training apps: [OVAA](https://github.com/oversecured/ovaa),
+**Every figure is a live capture**, taken on a real device against open-source
+training apps: [OVAA](https://github.com/oversecured/ovaa),
 [InsecureShop](https://github.com/hax0rgb/InsecureShop) and
 [InsecureBankv2](https://github.com/dineshshetty/Android-InsecureBankv2). Nothing
 is mocked up: the credentials in Figure 4 were typed on the device and read back
-by the service. The task-hijack figure is a real terminal session.
+by the service. Figures 1, 2 and 4 are Android 17 (API 37); Figure 3 is Android
+8.0 (API 26) in a real terminal session, on an emulator, because that is a release
+where the task hijack still merges.
 
 The Android release matters for what each vector can prove, and the overhead
 table below says exactly where the platform helps the target and where it does
@@ -65,19 +67,32 @@ change it at runtime. The first three vectors work on any target you pick; the
 fourth has to be compiled for the target you are testing —
 `./build.ps1 -Target <package>` — and installed before it proves anything.
 
-**What Android 17 actually allows for task hijack.** This is the vector where the
-platform changed the most, and it is worth being precise. Android prefixes an
-affinity with the owner's UID, so the kit's task reads
-`taskAffinity=10385:<target>` while the target's own task reads
-`taskAffinity=10361:<target>`. They share a name, not a UID. On Android 17,
-launching the activity normally puts it in **its own** task that merely carries
-the target's affinity — it does not merge into the task the target already has.
-The classic Android 5–9 StrandHogg, where the malicious screen appears inside the
-target's existing stack, no longer reproduces by ordinary launch. What still
-holds, and what the figure shows, is that the kit can present itself under the
-target's affinity in the task list — enough to mislead a user reading Recents,
-not enough to be the full classic attack. Treat a full StrandHogg finding as
-something to confirm per platform version, not something this tool guarantees.
+**What the task hijack actually does, and where it stops.** This is the vector
+where the platform changed the most, so it is worth being precise about which
+Android version you are on — and worth measuring rather than trusting the
+version number, because the boundary is not where you would guess.
+
+On Android 5.0 through 10 (API 21–29), the affinity is a plain string and nothing
+else. When the kit's activity is launched while the target's task already exists,
+the system puts it **inside that task**: one `TaskRecord` whose affinity is the
+target's, with the target's own activity underneath and the kit on top. Recents
+then draws a single card labelled with the target's name and icon, and what a
+user sees when they tap it is the kit. That is the classic StrandHogg, and
+`assets/screens/03-hijack.png` is the real terminal session showing it on
+Android 8.0 — same `TaskRecord{… #16 A=oversecured.ovaa}`, `Hist #0` the target's
+`LoginActivity`, `Hist #1` the kit.
+
+Android 10 (API 29) behaves the same way: verified on a physical Android 10
+handset with the same APK, one `TaskRecord{… A=oversecured.ovaa sz=2}`, the kit at
+`Hist #1`, and the affinity still without a UID prefix. By Android 17 two things
+have changed at once: the affinity became `10385:<target>` instead of `<target>`,
+and the UID is now part of the task identity, so the kit gets its own task even
+though the name matches. On API 37 the same run leaves **two** tasks,
+`A=10361:<target>` (the target, alone) and `A=10385:<target>` (the kit, alone),
+and launch order makes no difference.
+
+The exact API where that switched is not pinned down here. Confirm on the build
+you are targeting rather than trusting the version number.
 
 ## Android versions
 
@@ -91,18 +106,19 @@ compatibility work is in the code, not just the manifest:
 | `QUERY_ALL_PACKAGES` (30+) | below 30 the package list is complete without it |
 
 
-## What each vector actually proves on Android 17
+## What each vector actually proves
 
-Measured on API 37, not assumed. The point of this table is that an Android
-release can help the target as much as it helps the tool, so a result is only a
-finding when the row says so.
+Measured, not assumed — on API 37 for the first three rows, and on API 26 and API
+29 for the task hijack, because those are the builds where the vector has teeth.
+The point of this table is that an Android release can help the target as much as
+it helps the tool, so a result is only a finding when the row says so.
 
-| Vector | Result on Android 17 | What it means for a finding |
+| Vector | Result | What it means for a finding |
 |---|---|---|
-| Overlay / tapjacking | Works. The layer draws over the target and the tap reaches the app underneath. | A finding when the target neither hides overlays nor filters obscured touches. |
-| Tap trap | Works. The target loads behind a six-second curtain that keeps absorbing input. | A finding when a sensitive action fires during the transition. |
-| Accessibility | Works. The service reads everything on screen, including the email field in clear text. | The platform masks `isPassword` fields by default. If the app itself offers "show password", the mask drops and the password is readable — that is the app's defect, not the platform's. |
-| Task hijack | Partial. The kit's task carries the target's affinity but does **not** merge into the target's existing task, because affinity is namespaced by UID. | Enough to mislead a user reading Recents. Not the full Android 5–9 StrandHogg. Confirm per platform before reporting. |
+| Overlay / tapjacking | Works on API 37. The layer draws over the target and the tap reaches the app underneath. | A finding when the target neither hides overlays nor filters obscured touches. |
+| Tap trap | Works on API 37. The target loads behind a six-second curtain that keeps absorbing input. | A finding when a sensitive action fires during the transition. |
+| Accessibility | Works on API 37. The service reads everything on screen, including the email field in clear text. | The platform masks `isPassword` fields by default. If the app itself offers "show password", the mask drops and the password is readable — that is the app's defect, not the platform's. |
+| Task hijack | Works on API 26 and API 29: the kit's activity merges into the target's own task. On API 37 it does not — the kit gets its own task that merely shares the affinity name. | On Android 5 to 10 that is the full StrandHogg and a real finding. On Android 17 it is enough to mislead a user reading Recents, not the classic attack. Confirm per platform before reporting. |
 
 Two consequences worth stating plainly. First, none of the four is a "falso
 negativo" of the tool: each row records what was measured, and a target that
@@ -126,9 +142,10 @@ These are the places the tool will waste your afternoon if nobody tells you:
 - **Tap trap is timing-dependent.** The transition window is short and the
   vector is the least deterministic of the four. Treat a negative as "not
   reproduced in this run", not as "protected".
-- **Task hijack fails silently on modern Android.** Newer platform versions
-  tightened task affinity handling. If the hijacked activity opens but stays in
-  the kit's own task, that is the platform, not the target.
+- **Task hijack is version-gated, and that is the whole point.** The merge happens
+  on Android 8 and Android 10, and stops before Android 17, where the kit gets its
+  own task. That is the platform, not the target. Run it on an old build before you
+  draw a conclusion.
 - **Accessibility requires a manual toggle** in Settings and is visible to the
   user — the service shows up in the accessibility list while enabled.
 - **The kit does not bypass root or RASP detection.** It is a UI-surface tool;

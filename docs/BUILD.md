@@ -83,6 +83,37 @@ and it has to be passed to `javac` along with the sources, or any reference to
 **`d8` needs an existing output directory.** `--output` pointing at a path that
 does not exist fails with a confusing "Invalid output" message.
 
+## Testing the task hijack needs an old emulator
+
+The hijack only merges on Android 5.0–9, so a modern phone cannot show it. An AVD
+is the cheapest way to have one:
+
+```powershell
+sdkmanager "system-images;android-26;google_apis;x86_64"
+avdmanager create avd -n tapkit_api26 -k "system-images;android-26;google_apis;x86_64" -d pixel
+$env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk"
+& "$env:ANDROID_SDK_ROOT\emulator\emulator.exe" -avd tapkit_api26 -no-snapshot -no-audio -gpu swiftshader_indirect
+```
+
+**Set `ANDROID_SDK_ROOT` before starting the emulator.** Without it the launcher
+looks for system images under whichever SDK path it guesses — often the scoop
+shim under `%USERPROFILE%\scoop\apps\android-clt\current`, which has none — and
+dies with `FATAL | Cannot find AVD system path`. The image you just downloaded
+sits under `%LOCALAPPDATA%\Android\Sdk`, so point the variable there.
+
+Then prove it, in two commands:
+
+```bash
+adb shell monkey -p <target> -c android.intent.category.LAUNCHER 1   # target opens
+adb shell am start -n dev.tapkit/.HijackActivity                     # kit joins it
+adb shell dumpsys activity activities | grep -E "TaskRecord|Hist #"
+```
+
+You are looking for **one** `TaskRecord` whose `A=` is the target, with the
+target's activity at `Hist #0` and `dev.tapkit/.HijackActivity` at `Hist #1`.
+On API 37 you will see two separate tasks instead, each `sz=1`, and that is the
+platform, not a build problem — the merge stops somewhere between API 29 and 37.
+
 ## Verifying a build
 
 ```bash
