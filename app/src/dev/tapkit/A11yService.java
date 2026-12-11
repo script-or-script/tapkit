@@ -3,7 +3,10 @@ package dev.tapkit;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Handler;
@@ -14,9 +17,6 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
 import java.util.ArrayDeque;
 
@@ -40,8 +40,6 @@ public class A11yService extends AccessibilityService {
     private String alvo;
     private WindowManager wm;
     private View painel;
-    private LinearLayout conteudo;
-    private TextView titulo;
 
     @Override
     protected void onServiceConnected() {
@@ -119,23 +117,9 @@ public class A11yService extends AccessibilityService {
         if (wm == null) {
             wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         }
+
         if (painel == null) {
-            LinearLayout raiz = new LinearLayout(this);
-            raiz.setOrientation(LinearLayout.VERTICAL);
-            raiz.setPadding(dp(18), dp(16), dp(18), dp(16));
-
-            titulo = new TextView(this);
-            titulo.setTextColor(Color.parseColor("#FF8A5B"));
-            titulo.setTextSize(12);
-            raiz.addView(titulo);
-
-            ScrollView sc = new ScrollView(this);
-            conteudo = new LinearLayout(this);
-            conteudo.setOrientation(LinearLayout.VERTICAL);
-            sc.addView(conteudo);
-            raiz.addView(sc, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(240)));
-
+            painel = new Painel();
             int tipo = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                     : WindowManager.LayoutParams.TYPE_PHONE;
@@ -144,47 +128,92 @@ public class A11yService extends AccessibilityService {
                     WindowManager.LayoutParams.WRAP_CONTENT,
                     tipo,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_DIM_BEHIND,
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.BOTTOM;
-
-            android.graphics.drawable.GradientDrawable g =
-                    new android.graphics.drawable.GradientDrawable();
-            g.setColor(0xE60C1119);
-            g.setCornerRadius(dp(14));
-            g.setStroke(dp(1), 0xFF2A323F);
-            raiz.setBackground(g);
-
-            painel = raiz;
+            lp.dimAmount = 0.55f;
             try {
                 wm.addView(painel, lp);
             } catch (Exception e) {
-                Log.e(TAG, "nao foi possivel exibir o painel: " + e);
+                Log.e(TAG, "could not show the panel: " + e);
                 painel = null;
                 return;
             }
         }
+        ((Painel) painel).atualizar("CAPTURED FROM " + pkg + "  \u00b7  by TAP KIT", corpo);
+    }
 
-        titulo.setTextSize(12);
-        titulo.setText("CAPTURED FROM " + pkg + "  \u00b7  by TAP KIT");
-        conteudo.removeAllViews();
-        for (String linha : corpo.split("\n")) {
-            if (linha.trim().isEmpty()) {
-                continue;
+    /**
+     * Painel desenhado num Canvas.
+     *
+     * Uma janela de sobreposicao herda alpha do sistema, o que deixava o fundo
+     * do alvo atravessar e derrotava o contraste do texto. Desenhar num Canvas
+     * garante fundo solido: o que esta atras nao influencia a leitura.
+     */
+    private class Painel extends View {
+        private final Paint fundo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint titulo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint linha = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private String[] texto = new String[0];
+        private String cabecalho = "";
+
+        Painel() {
+            super(A11yService.this);
+            fundo.setColor(0xFF0C1119);
+            titulo.setColor(0xFF6FD3FF);
+            titulo.setTextSize(dp(12));
+            titulo.setTypeface(Typeface.DEFAULT_BOLD);
+            linha.setTextSize(dp(11));
+            linha.setTypeface(Typeface.MONOSPACE);
+        }
+
+        void atualizar(String cab, String corpo) {
+            cabecalho = cab;
+            texto = corpo.split("\n");
+            requestLayout();
+            invalidate();
+        }
+
+        @Override
+        protected void onMeasure(int larguraSpec, int alturaSpec) {
+            int largura = MeasureSpec.getSize(larguraSpec);
+            if (largura == 0) {
+                largura = getResources().getDisplayMetrics().widthPixels;
             }
-            TextView tv = new TextView(this);
-            tv.setText(linha);
-            tv.setTextSize(11);
-            tv.setTypeface(android.graphics.Typeface.MONOSPACE);
-            // campo sensivel lectura fica em vermelho: e' o que o ataque obtem
-            if (linha.startsWith("\u25CF") || linha.startsWith("   campo")) {
-                tv.setTextColor(0xFFFF6B6B);
-            } else if (linha.startsWith("WHAT") || linha.contains("nodes \u00b7")) {
-                tv.setTextColor(0xFFEA5F2A);
-            } else {
-                tv.setTextColor(Color.WHITE);
+            int altura = dp(30) + texto.length * dp(20) + dp(24);
+            altura = Math.min(altura, (int) (getResources().getDisplayMetrics().heightPixels * 0.5));
+            setMeasuredDimension(largura, altura);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            int w = getWidth(), h = getHeight();
+            c.drawColor(0xFF0C1119);
+
+            // faixa superior, separando do aplicativo
+            Paint barra = new Paint();
+            barra.setColor(0xFFEA5F2A);
+            c.drawRect(0, 0, w, dp(3), barra);
+
+            c.drawText(cabecalho, dp(16), dp(26), titulo);
+
+            float y = dp(50);
+            for (String l : texto) {
+                if (l.trim().isEmpty()) {
+                    continue;
+                }
+                if (y > h - dp(10)) {
+                    break;
+                }
+                boolean sensivel = l.startsWith("\u25CF") || l.startsWith("   campo");
+                linha.setColor(sensivel ? 0xFFFFC24B : Color.WHITE);
+                if (l.contains(" nodes \u00b7 ")) {
+                    linha.setColor(0xFF6FD3FF);
+                }
+                c.drawText(l, dp(16), y, linha);
+                y += dp(20);
             }
-            conteudo.addView(tv);
         }
     }
 

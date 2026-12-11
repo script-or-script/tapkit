@@ -20,13 +20,16 @@ over the target, and then you have to throw it away. TAP KIT does the same thing
 with one install, and the target can be changed on the device — no rebuild.
 
 <div align="center">
-<img src="assets/screens/01-overlay.png" width="46%" alt="Overlay card drawn over the target app">
-<img src="assets/screens/02-taptrap.png" width="46%" alt="Screen hold during the transition">
-<img src="assets/screens/04-a11y.png" width="46%" alt="What an accessibility service reads from the target">
+<img src="assets/screens/01-overlay.png" width="46%" alt="Figure 1 — overlay card drawn over the target app">
+<img src="assets/screens/02-taptrap.png" width="46%" alt="Figure 2 — screen hold during the transition">
 </div>
 
 <div align="center">
-<img src="assets/screens/03-hijack.png" width="92%" alt="Task affinity proof in a real terminal">
+<img src="assets/screens/03-hijack.png" width="92%" alt="Figure 3 — task affinity in a real terminal session">
+</div>
+
+<div align="center">
+<img src="assets/screens/04-a11y.png" width="46%" alt="Figure 4 — what an accessibility service reads from the login form">
 </div>
 
 **Every figure is a live capture on Android 17 (API 37)**, taken on a real
