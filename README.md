@@ -84,15 +84,15 @@ Android 8.0 — same `TaskRecord{… #16 A=oversecured.ovaa}`, `Hist #0` the tar
 
 Android 10 (API 29) behaves the same way: verified on a physical Android 10
 handset with the same APK, one `TaskRecord{… A=oversecured.ovaa sz=2}`, the kit at
-`Hist #1`, and the affinity still without a UID prefix. By Android 17 two things
-have changed at once: the affinity became `10385:<target>` instead of `<target>`,
-and the UID is now part of the task identity, so the kit gets its own task even
-though the name matches. On API 37 the same run leaves **two** tasks,
-`A=10361:<target>` (the target, alone) and `A=10385:<target>` (the kit, alone),
-and launch order makes no difference.
+`Hist #1`, and the affinity still without a UID prefix. **Android 11 (API 30) is
+where it stops.** On API 30 the same run leaves two tasks, and the affinity now
+carries the owner's UID — `A=10167:<target>` for the target,
+`A=10168:<target>` for the kit — so the names match but the tasks never merge.
+Launch order makes no difference in either direction. By Android 17 nothing else
+changed except the numbers.
 
-The exact API where that switched is not pinned down here. Confirm on the build
-you are targeting rather than trusting the version number.
+That is the whole boundary: Android 10 and below merge, Android 11 and up do not.
+Confirmed by running the same APK on API 26, API 29, API 30 and API 37.
 
 ## Android versions
 
@@ -108,17 +108,17 @@ compatibility work is in the code, not just the manifest:
 
 ## What each vector actually proves
 
-Measured, not assumed — on API 37 for the first three rows, and on API 26 and API
-29 for the task hijack, because those are the builds where the vector has teeth.
-The point of this table is that an Android release can help the target as much as
-it helps the tool, so a result is only a finding when the row says so.
+Measured, not assumed — on API 37 for the first three rows, and on API 26, 29, 30
+and 37 for the task hijack, because the boundary is the whole answer there. The
+point of this table is that an Android release can help the target as much as it
+helps the tool, so a result is only a finding when the row says so.
 
 | Vector | Result | What it means for a finding |
 |---|---|---|
 | Overlay / tapjacking | Works on API 37. The layer draws over the target and the tap reaches the app underneath. | A finding when the target neither hides overlays nor filters obscured touches. |
 | Tap trap | Works on API 37. The target loads behind a six-second curtain that keeps absorbing input. | A finding when a sensitive action fires during the transition. |
 | Accessibility | Works on API 37. The service reads everything on screen, including the email field in clear text. | The platform masks `isPassword` fields by default. If the app itself offers "show password", the mask drops and the password is readable — that is the app's defect, not the platform's. |
-| Task hijack | Works on API 26 and API 29: the kit's activity merges into the target's own task. On API 37 it does not — the kit gets its own task that merely shares the affinity name. | On Android 5 to 10 that is the full StrandHogg and a real finding. On Android 17 it is enough to mislead a user reading Recents, not the classic attack. Confirm per platform before reporting. |
+| Task hijack | Works on API 26 and API 29: the kit's activity merges into the target's own task. From API 30 it does not — the affinity gets a UID prefix and the kit keeps its own task. | On Android 5 to 10 that is the full StrandHogg and a real finding. On Android 11 and up it is enough to mislead a user reading Recents, not the classic attack. |
 
 Two consequences worth stating plainly. First, none of the four is a "falso
 negativo" of the tool: each row records what was measured, and a target that
@@ -143,9 +143,8 @@ These are the places the tool will waste your afternoon if nobody tells you:
   vector is the least deterministic of the four. Treat a negative as "not
   reproduced in this run", not as "protected".
 - **Task hijack is version-gated, and that is the whole point.** The merge happens
-  on Android 8 and Android 10, and stops before Android 17, where the kit gets its
-  own task. That is the platform, not the target. Run it on an old build before you
-  draw a conclusion.
+  on Android 10 and below, and stops at Android 11, where the affinity gets a UID
+  prefix and the kit keeps its own task. That is the platform, not the target.
 - **Accessibility requires a manual toggle** in Settings and is visible to the
   user — the service shows up in the accessibility list while enabled.
 - **The kit does not bypass root or RASP detection.** It is a UI-surface tool;

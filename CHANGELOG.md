@@ -2,10 +2,11 @@
 
 ## 1.0.1
 
-- Task hijack documented as what it actually is, per Android version. Measured:
-  one merged task on Android 8.0 and on Android 10, two separate tasks on
-  Android 17. The README said "partial" everywhere, which understated the vector
-  on old builds and overstated it on new ones.
+- Task hijack documented as what it actually is, per Android version. Measured
+  with the same APK on API 26, 29, 30 and 37: the merge happens on Android 10 and
+  below and stops at Android 11, where the affinity gets a UID prefix. The README
+  said "partial" everywhere, which understated the vector on old builds and
+  overstated it on new ones.
 - Figure 3 recaptured on Android 8.0 (API 26) in a real terminal session, showing
   a single `TaskRecord` with the kit stacked inside the target's task. The old
   figure came from API 37 and showed the opposite.

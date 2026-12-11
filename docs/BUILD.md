@@ -85,7 +85,7 @@ does not exist fails with a confusing "Invalid output" message.
 
 ## Testing the task hijack needs an old emulator
 
-The hijack only merges on Android 5.0–9, so a modern phone cannot show it. An AVD
+The hijack only merges on Android 10 and below, so a modern phone cannot show it. An AVD
 is the cheapest way to have one:
 
 ```powershell
@@ -111,8 +111,8 @@ adb shell dumpsys activity activities | grep -E "TaskRecord|Hist #"
 
 You are looking for **one** `TaskRecord` whose `A=` is the target, with the
 target's activity at `Hist #0` and `dev.tapkit/.HijackActivity` at `Hist #1`.
-On API 37 you will see two separate tasks instead, each `sz=1`, and that is the
-platform, not a build problem — the merge stops somewhere between API 29 and 37.
+On API 30 and above you will see two separate tasks instead, each `sz=1`, and that
+is the platform, not a build problem — the merge stops at Android 11.
 
 ## Verifying a build
 
