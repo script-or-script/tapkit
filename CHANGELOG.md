@@ -10,6 +10,11 @@
 - Figure 3 recaptured on Android 8.0 (API 26) in a real terminal session, showing
   a single `TaskRecord` with the kit stacked inside the target's task. The old
   figure came from API 37 and showed the opposite.
+- Figure 3b added: the same run seen from the user's side, in Recents. One card,
+  labelled with the target's own name and icon, holding the kit's screen — the
+  thing the terminal only implies.
+- Figure 4 no longer cuts the panel footer: the legend separator sat 112 px above
+  the last line and sliced "6 nodes · 4 readable · 2 fields" in half.
 - `docs/BUILD.md`: how to run the hijack test on an emulator, including the
   `ANDROID_SDK_ROOT` trap that stops the AVD from booting.
 
