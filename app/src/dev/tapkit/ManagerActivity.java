@@ -215,7 +215,7 @@ public class ManagerActivity extends Activity {
         }
         String cmd = "./build.ps1 -Target " + pkg + "\n"
                 + "adb install -r -d out\\tapkit-hijack.apk\n"
-                + "adb shell am start -n dev.tapkit/.HijackActivity";
+                + "adb shell am start -n dev.tapkit/.HijackActivity --ez isca true";
         aviso("taskAffinity is a manifest attribute: it cannot change on an "
                 + "installed app. Build the APK for the chosen target:\n\n" + cmd);
     }

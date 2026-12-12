@@ -123,7 +123,7 @@ def banner():
     d.line([250, 376, 706, 376], fill=(44, 48, 58), width=2)
     fx = ImageFont.truetype(F("consola.ttf"), 16)
     d.text((250, 396), "one binary · target picked on the device", font=fx, fill=(132, 138, 150))
-    d.text((250, 420), "no target package in the build", font=fx, fill=(132, 138, 150))
+    d.text((250, 420), "runtime target for 3 vectors · build per target for hijack", font=fx, fill=(132, 138, 150))
 
     d.text((250, 486), "Android 5.0 (API 21)  →  17 (API 37)", font=fm, fill=(238, 242, 248))
     d.text((250, 520), "authorised testing only", font=fx, fill=(100, 106, 116))

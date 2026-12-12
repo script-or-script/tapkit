@@ -26,15 +26,31 @@ $ErrorActionPreference = "Stop"
 $S     = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT }
          else { "$env:LOCALAPPDATA\Android\Sdk" }
 
-# build-tools e plataforma: pega a maior instalada, nao uma versao fixa
+# Versao numerica a partir do nome do diretorio. "android-34" e "34.0.0"
+# precisam funcionar: [version]"34" lanca excecao, entao completa com .0.
+function ComoVersao($nome) {
+    $n = ($nome -replace '[^0-9]', '.').Trim('.')
+    if (-not $n) { return $null }
+    $partes = $n -split '\.'
+    while ($partes.Count -lt 4) { $partes += '0' }
+    try { return [version]($partes -join '.') } catch { return $null }
+}
+
+# build-tools e plataforma: a maior instalada, comparada numericamente.
+# Sort-Object -Descending em [version] ordena pelo objeto, nao pelo texto,
+# entao 9.0.0 ficaria abaixo de 30.0.0? Nao: [version] compara campo a campo,
+# e 30 > 9. O que quebrava era o parse, agora resolvido em ComoVersao.
 function Maior($pai, $filtro) {
     $p = Join-Path $S $pai
     if (-not (Test-Path $p)) { throw "nao achei $p - instale o SDK do Android" }
-    $itens = @(Get-ChildItem $p -Directory | Where-Object { $_.Name -match $filtro })
-    if ($itens.Count -eq 0) { throw "nao achei nenhum $pai\* casando $filtro em $p" }
-    # ordena por versao numerica, nao por texto (30.0.3 > 9.0.0)
-    $itens | Sort-Object { try { [version]($_.Name -replace '[^0-9.]','') } catch { [version]'0.0' } } |
-        Select-Object -Last 1
+    $itens = @(Get-ChildItem $p -Directory |
+        Where-Object { $_.Name -match $filtro } |
+        ForEach-Object {
+            $v = ComoVersao $_.Name
+            if ($null -ne $v) { [pscustomobject]@{ V = $v; Dir = $_ } }
+        })
+    if ($itens.Count -eq 0) { throw "nao achei nenhum $pai\* com versao em $p" }
+    ($itens | Sort-Object V | Select-Object -Last 1).Dir
 }
 
 $BTdir = Maior "build-tools" '^\d+(\.\d+)+$'
@@ -42,20 +58,36 @@ $Plat  = Maior "platforms" '^android-\d+(\.\d+)?$'
 $BT    = $BTdir.FullName
 $AJAR  = Join-Path $Plat.FullName "android.jar"
 
-# JDK: JAVA_HOME, depois o PATH, depois os diretorios padrao
-$JDK = $env:JAVA_HOME
-if (-not $JDK -or -not (Test-Path (Join-Path $JDK "bin\javac.exe"))) {
-    $javac = Get-Command javac.exe -ErrorAction SilentlyContinue
-    if ($javac) { $JDK = Split-Path -Parent (Split-Path -Parent $javac.Source) }
+# JDK: JAVA_HOME, depois o PATH, depois os diretorios padrao - e em todos os
+# casos conferindo a versao, porque um JDK 8 aceito aqui morre depois em
+# "javac --release 17" com uma mensagem que nao explica nada.
+function VersaoDoJdk($raizJdk) {
+    $javac = Join-Path $raizJdk "bin\javac.exe"
+    if (-not (Test-Path $javac)) { return $null }
+    $saida = & $javac -version 2>&1 | Select-Object -First 1
+    if ($saida -match '(\d+)') { return [int]$Matches[1] }
+    return $null
 }
-if (-not $JDK -or -not (Test-Path (Join-Path $JDK "bin\javac.exe"))) {
-    $cand = Get-ChildItem "C:\Program Files\Java" -Directory -ErrorAction SilentlyContinue |
-        Where-Object { Test-Path (Join-Path $_.FullName "bin\javac.exe") } |
-        Sort-Object Name | Select-Object -Last 1
-    if ($cand) { $JDK = $cand.FullName }
+
+$candidatos = @()
+if ($env:JAVA_HOME) { $candidatos += $env:JAVA_HOME }
+$javacPath = Get-Command javac.exe -ErrorAction SilentlyContinue
+if ($javacPath) { $candidatos += (Split-Path -Parent (Split-Path -Parent $javacPath.Source)) }
+foreach ($raiz in @("C:\Program Files\Java", "$env:LOCALAPPDATA\Programs\Eclipse Adoptium", "C:\Program Files\Eclipse Adoptium")) {
+    if (Test-Path $raiz) {
+        $candidatos += (Get-ChildItem $raiz -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName })
+    }
 }
-if (-not $JDK -or -not (Test-Path (Join-Path $JDK "bin\javac.exe"))) {
-    throw "nao achei um JDK (17+). Defina JAVA_HOME ou ponha javac no PATH."
+
+$JDK = $null
+$melhor = 0
+foreach ($c in $candidatos) {
+    $v = VersaoDoJdk $c
+    if ($null -ne $v -and $v -ge 17 -and $v -gt $melhor) { $melhor = $v; $JDK = $c }
+}
+if (-not $JDK) {
+    throw "nao achei um JDK 17+. Defina JAVA_HOME ou ponha o javac 17+ no PATH."
 }
 
 $AAPT2 = Join-Path $BT "aapt2.exe"

@@ -33,11 +33,11 @@ the first three vectors.
 </div>
 
 <div align="center">
-<img src="assets/screens/05-a11y.png" width="46%" alt="Figure 5 — what an accessibility service reads from the login form">
+<img src="assets/screens/04-hijack-task.png" width="100%" alt="Figure 4 — one TaskRecord holding the target's login and the kit's activity">
 </div>
 
 <div align="center">
-<img src="assets/screens/04-hijack-task.png" width="100%" alt="Figure 4 — one TaskRecord holding the target's login and the kit's activity">
+<img src="assets/screens/05-a11y.png" width="46%" alt="Figure 5 — what an accessibility service reads from the login form">
 </div>
 
 **Every figure is a live capture.** Nothing is mocked up. Figures 1, 2 and 5 are
@@ -124,16 +124,16 @@ helps the tool, so a result is only a finding when the row says so.
 |---|---|---|
 | Overlay / tapjacking | Works on API 37. The layer draws over the target and the tap reaches the app underneath. | A finding when the target neither hides overlays nor filters obscured touches. |
 | Tap trap | Works on API 37. A curtain covers the screen for 6.6 s while the target loads; the tap lands on the window underneath, not on the curtain. | A finding when a sensitive action fires during the transition. |
-| Accessibility | Works on API 37. The service reads every text node in the active window, including a password field's contents in clear text. | A `isPassword` field is **not** hidden from an accessibility service: `AccessibilityNodeInfo.getText()` returns the password itself. An app that wants to keep it out of the tree has to set `android:accessibilityDataSensitive` on the field. Without that, any enabled service reads it. |
+| Accessibility | Works on API 37. The service reads text from up to 60 nodes of the active window, including a password field's contents in clear text. | An `isPassword` field is **not** hidden from an accessibility service: `AccessibilityNodeInfo.getText()` returns the password itself. From API 34 an app can set `android:accessibilityDataSensitive="yes"` on a view to restrict *interaction* to services that declare `isAccessibilityTool` — it gates interaction, it does not remove the text. TAP KIT does not declare that flag, so on such an app the text may still be readable; record which case you hit. |
 | Task hijack | Works on API 26 and API 29: the kit's activity merges into the target's own task. From API 30 it does not — the affinity gets a UID prefix and the kit keeps its own task. | On Android 10 and below that is the full StrandHogg and a real finding (measured on API 26 and 29). On Android 11 and up it is enough to mislead a user reading Recents, not the classic attack. |
 
 Two consequences worth stating plainly. First, none of the four is a false
 negative of the tool: each row records what was measured, and a target that
 defends itself produces a negative result that the tool reports as such. Second,
 the accessibility result depends on the app under test, not on Android: a field
-marked `accessibilityDataSensitive` stays out of the tree, and a field that is
-not marked gives its contents away — the password in Figure 5 came from a form
-that does not mark it.
+marked `accessibilityDataSensitive` restricts interaction to services declaring
+`isAccessibilityTool`, and a field that is not marked gives its contents away —
+the password in Figure 5 came from a form that does not mark it.
 
 ## Known limitations
 

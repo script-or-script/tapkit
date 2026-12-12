@@ -56,7 +56,7 @@ public class TrapActivity extends Activity {
         t.setTextColor(Color.WHITE);
         t.setTextSize(15);
         t.setText("Screen hold\n\nTarget: " + pkg
-                + "\n\nThe target launches behind a six-second hold. Tap during it: "
+                + "\n\nThe target launches behind a 6.6 s hold. Tap during it: "
                 + "the window underneath is still composed and receives the event.");
         col.addView(t);
 

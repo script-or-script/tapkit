@@ -42,6 +42,24 @@ Documentation corrections, several of them claims that were simply false:
 - `docs/BUILD.md` says how to put the emulator image and instance on another
   disk (`--sdk_root`, `ANDROID_AVD_HOME`); a full system drive is what stops the
   AVD from booting in the first place.
+- `build.ps1` picks the highest installed build-tools and platform by numeric
+  version. The first attempt at this parsed `android-34` with `[version]`, which
+  throws on a bare number, so every candidate collapsed to 0.0 and the choice
+  fell back to directory order. It now pads to four fields before parsing.
+- `build.ps1` checks the JDK version and refuses below 17. It used to take the
+  alphabetically last folder under `C:\Program Files\Java`, which picks
+  `jdk-8` over `jdk-17`, and only failed later inside `javac --release 17`.
+- Figures now render in numeric order; 4 and 5 had been swapped.
+- The banner said "no target package in the build", the same absolute claim the
+  README had already scoped. It now says what is true: runtime target for three
+  vectors, build per target for the hijack.
+- `accessibilityDataSensitive` described by what it actually does — it gates
+  interaction to services declaring `isAccessibilityTool` (API 34+), it does not
+  remove the text from the tree. TAP KIT does not declare that flag.
+- Tap-trap screen text said "six-second" while the hold is 6.6 s, matching what
+  the README and CHANGELOG already said.
+- The manager's build command now includes `--ez isca true`, so copying it lands
+  on the bait screen instead of the control page.
 
 ## 1.0.0
 
