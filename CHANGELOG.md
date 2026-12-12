@@ -9,6 +9,12 @@
 - New table under the figures: what each image shows, which attack it is, and
   which Android it was taken on. Figures are anchor targets, so the links from
   the tables jump to the image.
+- Figure 5 recaptured against the current build. It still showed the old
+  Portuguese panel line (`campo: editavel=… senha=…`) while the app has said
+  `field: editable=… password=…` since 1.1.0, so the figure contradicted the
+  product it documents.
+- Each caption inside the images now names its vector (`FIGURE 3 · TASK HIJACK ·
+  Android 8.0`), so a screenshot shared on its own still says what it shows.
 
 ## 1.1.0
 
