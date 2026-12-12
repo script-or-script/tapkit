@@ -9,7 +9,6 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
@@ -35,7 +34,7 @@ import java.util.List;
  */
 public class ManagerActivity extends Activity {
 
-    static final String PREFS = "pockit";
+    static final String PREFS = "dev.tapkit";
     static final String K_ALVO_PKG = "alvo_pkg";
     static final String K_ALVO_LABEL = "alvo_label";
 
@@ -74,7 +73,7 @@ public class ManagerActivity extends Activity {
         raiz.addView(selecionado);
 
         filtro = new EditText(this);
-        filtro.setHint("filtrar por nome ou pacote");
+        filtro.setHint("filter by name or package");
         filtro.setTextColor(Color.WHITE);
         filtro.setHintTextColor(Color.parseColor("#67748A"));
         filtro.setSingleLine(true);
@@ -189,7 +188,7 @@ public class ManagerActivity extends Activity {
 
         if (lista.getChildCount() == 0) {
             TextView vazio = new TextView(this);
-            vazio.setText("Nenhum aplicativo com activity de lancamento corresponde ao filtro.");
+            vazio.setText("No app with a launcher activity matches the filter.");
             vazio.setTextColor(Color.parseColor("#9AA7B8"));
             vazio.setTextSize(12);
             lista.addView(vazio);
@@ -202,7 +201,7 @@ public class ManagerActivity extends Activity {
         sb.append("The accessibility service reads the target screen tree.\n\n");
         sb.append("1. Settings > Accessibility > TAP KIT > enable.\n");
         sb.append("2. Open the target app.\n");
-        sb.append("3. O que for lido aparece no registro:\n\n");
+        sb.append("3. Everything read shows up in the log:\n\n");
         sb.append("   adb logcat -s POC-A11Y\n\n");
         sb.append("Configured target: ").append(pkg);
         aviso(sb.toString());
@@ -214,10 +213,10 @@ public class ManagerActivity extends Activity {
             aviso("Pick a target first.");
             return;
         }
-        String cmd = "./build.ps1 -Target " + pkg + " -Variant hijack\n"
-                + "adb install -r -d out\\pockit-hijack.apk\n"
+        String cmd = "./build.ps1 -Target " + pkg + "\n"
+                + "adb install -r -d out\\tapkit-hijack.apk\n"
                 + "adb shell am start -n dev.tapkit/.HijackActivity";
-        aviso("A afinidade de tarefa e' atributo de manifesto: nao muda no app "
+        aviso("taskAffinity is a manifest attribute: it cannot change on an "
                 + "installed app. Build the APK for the chosen target:\n\n" + cmd);
     }
 

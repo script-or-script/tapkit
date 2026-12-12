@@ -94,8 +94,8 @@ public class A11yService extends AccessibilityService {
             }
             if (sensivel) {
                 campos++;
-                sb.append("   campo: editavel=").append(n.isEditable())
-                  .append(" senha=").append(n.isPassword()).append('\n');
+                sb.append("   field: editable=").append(n.isEditable())
+                  .append(" password=").append(n.isPassword()).append('\n');
             }
             for (int i = 0; i < n.getChildCount(); i++) {
                 AccessibilityNodeInfo f = n.getChild(i);
@@ -206,7 +206,7 @@ public class A11yService extends AccessibilityService {
                 if (y > h - dp(10)) {
                     break;
                 }
-                boolean sensivel = l.startsWith("\u25CF") || l.startsWith("   campo");
+                boolean sensivel = l.startsWith("\u25CF") || l.startsWith("   field");
                 linha.setColor(sensivel ? 0xFFFFC24B : Color.WHITE);
                 if (l.contains(" nodes \u00b7 ")) {
                     linha.setColor(0xFF6FD3FF);

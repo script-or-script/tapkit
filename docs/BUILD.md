@@ -5,8 +5,10 @@ Android SDK.
 
 ## Requirements
 
-- JDK 17 or newer
-- Android SDK with `build-tools` and one platform (`android-34` or newer)
+- JDK 17 or newer (`JAVA_HOME`, `javac` on `PATH`, or a JDK under
+  `C:\Program Files\Java`)
+- Android SDK with `build-tools` and a platform. The script takes the highest
+  installed version of each, so it is not pinned to a release.
 - `adb` with an authorised device, for install
 
 `build.ps1` looks for the SDK at `$env:ANDROID_SDK_ROOT`, falling back to
@@ -85,8 +87,8 @@ does not exist fails with a confusing "Invalid output" message.
 
 ## Testing the task hijack needs an old emulator
 
-The hijack only merges on Android 10 and below, so a modern phone cannot show it. An AVD
-is the cheapest way to have one:
+The hijack only merges on Android 10 and below, so a modern phone cannot show it.
+An AVD is the cheapest way to have one:
 
 ```powershell
 sdkmanager "system-images;android-26;google_apis;x86_64"
@@ -101,11 +103,15 @@ shim under `%USERPROFILE%\scoop\apps\android-clt\current`, which has none — an
 dies with `FATAL | Cannot find AVD system path`. The image you just downloaded
 sits under `%LOCALAPPDATA%\Android\Sdk`, so point the variable there.
 
-Then prove it, in two commands:
+Then prove it. The order matters: the target task has to exist before the kit
+joins it.
 
 ```bash
-adb shell monkey -p <target> -c android.intent.category.LAUNCHER 1   # target opens
-adb shell am start -n dev.tapkit/.HijackActivity                     # kit joins it
+# 1. open the target once, so its task exists
+adb shell monkey -p <target> -c android.intent.category.LAUNCHER 1
+# 2. launch the kit into that task and show the bait screen
+adb shell am start -n dev.tapkit/.HijackActivity --ez isca true
+# 3. check
 adb shell dumpsys activity activities | grep -E "TaskRecord|Hist #"
 ```
 
@@ -113,6 +119,22 @@ You are looking for **one** `TaskRecord` whose `A=` is the target, with the
 target's activity at `Hist #0` and `dev.tapkit/.HijackActivity` at `Hist #1`.
 On API 30 and above you will see two separate tasks instead, each `sz=1`, and that
 is the platform, not a build problem — the merge stops at Android 11.
+
+The `--ez isca true` extra is the same thing the "Show the bait screen" button
+does; the activity opens its bait UI instead of its control page. Press Home and
+open Recents to see the card the user would see.
+
+To show that the target app itself is not running behind the card, root the
+emulator and kill the process without touching the task:
+
+```bash
+adb root
+adb shell kill -9 $(adb shell pidof <target>)
+adb shell ps | grep <target>          # no output
+```
+
+`am force-stop` is not usable here: it also removes the target task, which is
+the evidence.
 
 ## Verifying a build
 
