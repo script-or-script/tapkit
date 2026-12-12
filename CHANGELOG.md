@@ -39,6 +39,9 @@ Documentation corrections, several of them claims that were simply false:
   Figure 5 no longer slices its own panel footer.
 - `docs/ARCHITECTURE.md` now explains `allowTaskReparenting` and
   `excludeFromRecents`, which the vector depends on and the text never mentioned.
+- `docs/BUILD.md` says how to put the emulator image and instance on another
+  disk (`--sdk_root`, `ANDROID_AVD_HOME`); a full system drive is what stops the
+  AVD from booting in the first place.
 
 ## 1.0.0
 

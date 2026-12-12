@@ -88,14 +88,31 @@ does not exist fails with a confusing "Invalid output" message.
 ## Testing the task hijack needs an old emulator
 
 The hijack only merges on Android 10 and below, so a modern phone cannot show it.
-An AVD is the cheapest way to have one:
+An AVD is the cheapest way to have one — but a system image is 3 GB and an
+instance grows to 2.6 GB, so put both on a roomy disk if the system drive is
+tight.
 
 ```powershell
-sdkmanager "system-images;android-26;google_apis;x86_64"
-avdmanager create avd -n tapkit_api26 -k "system-images;android-26;google_apis;x86_64" -d pixel
-$env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk"
-& "$env:ANDROID_SDK_ROOT\emulator\emulator.exe" -avd tapkit_api26 -no-snapshot -no-audio -gpu swiftshader_indirect
+$sdk  = "D:\Android\Sdk"
+$avd  = "D:\Android\avd"
+New-Item -ItemType Directory -Force $sdk, $avd | Out-Null
+
+& "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat" `
+    --sdk_root=$sdk "system-images;android-26;google_apis;x86_64"
+
+$env:ANDROID_SDK_ROOT = $sdk
+$env:ANDROID_AVD_HOME  = $avd
+& "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat" `
+    create avd -n tapkit_api26 -k "system-images;android-26;google_apis;x86_64" -d pixel
+
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" `
+    -avd tapkit_api26 -no-snapshot -no-audio -gpu swiftshader_indirect
 ```
+
+`--sdk_root` puts the image where you want it; `ANDROID_AVD_HOME` puts the
+instance there too, and is read by both `avdmanager` and the emulator. Without
+`--sdk_root` the image lands under `%LOCALAPPDATA%` on C:, which is the usual
+reason a machine runs out of space mid-test.
 
 **Set `ANDROID_SDK_ROOT` before starting the emulator.** Without it the launcher
 looks for system images under whichever SDK path it guesses — often the scoop
