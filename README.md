@@ -29,6 +29,10 @@ with one install, and the target can be changed on the device — no rebuild.
 </div>
 
 <div align="center">
+<img src="assets/screens/03b-strandhogg-recents.png" width="62%" alt="Figure 3b — one entry in Recents labelled with the target's name and icon, with the kit's screen inside it">
+</div>
+
+<div align="center">
 <img src="assets/screens/04-a11y.png" width="46%" alt="Figure 4 — what an accessibility service reads from the login form">
 </div>
 
@@ -37,9 +41,11 @@ training apps: [OVAA](https://github.com/oversecured/ovaa),
 [InsecureShop](https://github.com/hax0rgb/InsecureShop) and
 [InsecureBankv2](https://github.com/dineshshetty/Android-InsecureBankv2). Nothing
 is mocked up: the credentials in Figure 4 were typed on the device and read back
-by the service. Figures 1, 2 and 4 are Android 17 (API 37); Figure 3 is Android
-8.0 (API 26) in a real terminal session, on an emulator, because that is a release
-where the task hijack still merges.
+by the service. Figures 1, 2 and 4 are Android 17 (API 37); Figures 3 and 3b are
+Android 8.0 (API 26), on an emulator, because that is a release where the task
+hijack still merges. Figure 3 is the terminal that proves the task merge; Figure
+3b is what the user actually sees — the Recents card carrying the target's name
+and icon with the kit's screen inside it.
 
 The Android release matters for what each vector can prove, and the overhead
 table below says exactly where the platform helps the target and where it does
@@ -59,7 +65,7 @@ the phone. The fourth is the odd one out and I explain why below the table.
 | **Overlay / tapjacking** | Does the app use `HIDE_OVERLAY_WINDOWS`, or filter obscured touches? If neither, a tap the user aimed at one screen lands on the app underneath. | on the phone |
 | **Tap trap** | Does the app act on a tap that arrives during a transition, while the previous screen is still on top and swallowing input? | on the phone |
 | **Accessibility** | Does the app mark credential fields with `android:accessibilityDataSensitive` and keep them out of the tree? If not, any enabled accessibility service can read them. | on the phone |
-| **Task hijack** | Can an activity with the target's affinity claim that affinity and appear under the target's identity in Recents? (StrandHogg) | compiled in |
+| **Task hijack** | Does the app's declared affinity leave it open to a StrandHogg-style task merge? On Android 11 and up the platform stops the merge for you; below that, an activity with the same affinity can land inside the target's task and appear under its identity in Recents. | compiled in |
 
 **Why task hijack needs its own build.** `taskAffinity` is a manifest attribute,
 so Android reads it when the APK is installed and never again. There is no API to
