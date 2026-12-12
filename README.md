@@ -24,31 +24,42 @@ with one install, and the target can be changed on the device — no rebuild for
 the first three vectors.
 
 <div align="center">
+<a id="fig-1"></a>
 <img src="assets/screens/01-overlay.png" width="46%" alt="Figure 1 — overlay card drawn over the target app">
+<a id="fig-2"></a>
 <img src="assets/screens/02-taptrap.png" width="46%" alt="Figure 2 — screen hold during the transition">
 </div>
 
 <div align="center">
+<a id="fig-3"></a>
 <img src="assets/screens/03-hijack.png" width="58%" alt="Figure 3 — the target's own card in Recents, asking for a password">
 </div>
 
 <div align="center">
+<a id="fig-4"></a>
 <img src="assets/screens/04-hijack-task.png" width="100%" alt="Figure 4 — one TaskRecord holding the target's login and the kit's activity">
 </div>
 
 <div align="center">
+<a id="fig-5"></a>
 <img src="assets/screens/05-a11y.png" width="46%" alt="Figure 5 — what an accessibility service reads from the login form">
 </div>
 
-**Every figure is a live capture.** Nothing is mocked up. Figures 1, 2 and 5 are
-Android 17 (API 37); Figures 3 and 4 are Android 8.0 (API 26), because that is a
-release where the task hijack still merges. Figure 3 is what the victim sees —
-the target's own card in Recents holding the kit's form. Figure 4 is the terminal
-on the same device, proving it is one task with both activities and that the
-target process was killed first. Figures 1, 2 and 3 use
-[OVAA](https://github.com/oversecured/ovaa) as the target; Figure 5 uses
-[InsecureShop](https://github.com/hax0rgb/InsecureShop), whose login form is what
-the service reads.
+**Every figure is a live capture.** Nothing is mocked up. Each one is a
+screenshot of a real run, and each carries its own caption inside the image.
+
+| Figure | What you are looking at | The attack | Android |
+|---|---|---|---|
+| **1** | A "Session expired" card covering the real app. The ring marks where the tap was aimed. | Overlay / tapjacking | 17 (API 37) |
+| **2** | A "Connecting" curtain while the next screen loads. | Tap trap | 17 (API 37) |
+| **3** | The phone's Recents list: one entry, with the target's name and icon, holding a fake login form. | Task hijack | 8.0 (API 26) |
+| **4** | The terminal on the same device, showing the single task that makes Figure 3 possible. | Task hijack (evidence) | 8.0 (API 26) |
+| **5** | A real login form. The dots are what the screen shows; the panel underneath is what the service reads. | Accessibility | 17 (API 37) |
+
+Figures 1, 2 and 3 use [OVAA](https://github.com/oversecured/ovaa) as the target;
+Figure 5 uses [InsecureShop](https://github.com/hax0rgb/InsecureShop), whose login
+form is what the service reads. Figures 3 and 4 are on Android 8.0 because that
+is a release where the task hijack still merges.
 
 The Android release matters for what each vector can prove. The measured
 results table further down says exactly where the platform helps the target and
@@ -64,12 +75,15 @@ Four attacks. The first three take the target from the list on the phone and run
 from the manager. The fourth is the odd one out — it needs its own build, has a
 control page and a bait page, and I explain why below the table.
 
-| Vector | What it answers | Target picked |
-|---|---|---|
-| **Overlay / tapjacking** | Does the app use `HIDE_OVERLAY_WINDOWS`, or filter obscured touches? If neither, a tap the user aimed at one screen lands on the app underneath. | on the phone |
-| **Tap trap** | Does the app act on a tap that arrives during a transition, while the previous screen is still the one receiving it? | on the phone |
-| **Accessibility** | Does the app mark credential fields with `android:accessibilityDataSensitive` and keep them out of the tree? If not, any enabled accessibility service can read them. | on the phone |
-| **Task hijack** | Does the app's declared affinity leave it open to a StrandHogg-style task merge? On Android 11 and up the platform stops the merge for you; below that, an activity with the same affinity can land inside the target's task and appear under its identity in Recents. | compiled in |
+| Vector | In plain words | What it answers | Figure | Target picked |
+|---|---|---|---|---|
+| **Overlay / tapjacking** | A fake login screen is drawn on top of the real app. The user taps the fake "SIGN IN" and the touch actually lands on the real app underneath. | Does the app use `HIDE_OVERLAY_WINDOWS`, or filter obscured touches? If neither, a tap the user aimed at one screen lands on the app underneath. | [Figure 1](#fig-1) | on the phone |
+| **Tap trap** | The screen is covered for a moment while the next screen loads. A tap made in that gap hits the previous screen, not the one the user was looking at. | Does the app act on a tap that arrives during a transition, while the previous screen is still the one receiving it? | [Figure 2](#fig-2) | on the phone |
+| **Accessibility** | An accessibility service reads the screen out loud for blind users. It also reads password fields — the app cannot tell the difference. | Does the app mark credential fields with `android:accessibilityDataSensitive`? If not, any enabled accessibility service can read them. | [Figure 5](#fig-5) | on the phone |
+| **Task hijack** | The kit slips into the target's own task, so the phone's Recents list shows one entry with the target's name and icon — and the screen inside it belongs to the attacker. | Does the app's declared affinity leave it open to a StrandHogg-style task merge? On Android 11 and up the platform stops the merge for you; below that, an activity with the same affinity can land inside the target's task and appear under its identity in Recents. | [Figure 3](#fig-3) and [Figure 4](#fig-4) | compiled in |
+
+Figure 4 is the terminal behind Figure 3: it shows the single task holding both
+apps, which is what makes the fake Recents card possible.
 
 **Why task hijack needs its own build.** `taskAffinity` is a manifest attribute,
 so the system fixes it at install and there is no public API to change it at run
@@ -120,12 +134,12 @@ and 37 for the task hijack, because the boundary is the whole answer there. The
 point of this table is that an Android release can help the target as much as it
 helps the tool, so a result is only a finding when the row says so.
 
-| Vector | Result | What it means for a finding |
-|---|---|---|
-| Overlay / tapjacking | Works on API 37. The layer draws over the target and the tap reaches the app underneath. | A finding when the target neither hides overlays nor filters obscured touches. |
-| Tap trap | Works on API 37. A curtain covers the screen for 6.6 s while the target loads; the tap lands on the window underneath, not on the curtain. | A finding when a sensitive action fires during the transition. |
-| Accessibility | Works on API 37. The service reads text from up to 60 nodes of the active window, including a password field's contents in clear text. | An `isPassword` field is **not** hidden from an accessibility service: `AccessibilityNodeInfo.getText()` returns the password itself. From API 34 an app can set `android:accessibilityDataSensitive="yes"` on a view to restrict *interaction* to services that declare `isAccessibilityTool` — it gates interaction, it does not remove the text. TAP KIT does not declare that flag, so on such an app the text may still be readable; record which case you hit. |
-| Task hijack | Works on API 26 and API 29: the kit's activity merges into the target's own task. From API 30 it does not — the affinity gets a UID prefix and the kit keeps its own task. | On Android 10 and below that is the full StrandHogg and a real finding (measured on API 26 and 29). On Android 11 and up it is enough to mislead a user reading Recents, not the classic attack. |
+| Vector | Figure | Result | What it means for a finding |
+|---|---|---|---|
+| Overlay / tapjacking | [1](#fig-1) | Works on API 37. The layer draws over the target and the tap reaches the app underneath. | A finding when the target neither hides overlays nor filters obscured touches. |
+| Tap trap | [2](#fig-2) | Works on API 37. A curtain covers the screen for 6.6 s while the target loads; the tap lands on the window underneath, not on the curtain. | A finding when a sensitive action fires during the transition. |
+| Accessibility | [5](#fig-5) | Works on API 37. The service reads text from up to 60 nodes of the active window, including a password field's contents in clear text. | An `isPassword` field is **not** hidden from an accessibility service: `AccessibilityNodeInfo.getText()` returns the password itself. From API 34 an app can set `android:accessibilityDataSensitive="yes"` on a view to restrict *interaction* to services that declare `isAccessibilityTool` — it gates interaction, it does not remove the text. TAP KIT does not declare that flag, so on such an app the text may still be readable; record which case you hit. |
+| Task hijack | [3](#fig-3), [4](#fig-4) | Works on API 26 and API 29: the kit's activity merges into the target's own task. From API 30 it does not — the affinity gets a UID prefix and the kit keeps its own task. | On Android 10 and below that is the full StrandHogg and a real finding (measured on API 26 and 29). On Android 11 and up it is enough to mislead a user reading Recents, not the classic attack. |
 
 Two consequences worth stating plainly. First, none of the four is a false
 negative of the tool: each row records what was measured, and a target that

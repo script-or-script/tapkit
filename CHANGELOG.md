@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1
+
+- Every vector now names its figure, and every figure names its vector. The
+  Vectors table gained an "In plain words" column — the same attack described
+  without the Android vocabulary, so someone who does not know what
+  `taskAffinity` is can still follow which screenshot belongs to what.
+- New table under the figures: what each image shows, which attack it is, and
+  which Android it was taken on. Figures are anchor targets, so the links from
+  the tables jump to the image.
+
 ## 1.1.0
 
 **The task hijack now shows something a person can read as an attack.**
