@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TAP KIT</string>
+    <string name="a11y_desc">Accessibility service used during authorised security testing.</string>
+</resources>
